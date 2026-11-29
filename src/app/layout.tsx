@@ -1,5 +1,6 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import * as Sentry from "@sentry/nextjs";
+import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, JetBrains_Mono, Literata } from "next/font/google";
@@ -78,6 +79,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               >
                 {children}
                 <ThemedToaster />
+                <Analytics />
                 <SpeedInsights />
               </Sentry.ErrorBoundary>
             </ThemeProvider>
