@@ -47,8 +47,8 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "drizzle-kit": "0.31.11",
-    "knip": "6.48.0",
-    "postcss": "8.5.33",
+    "knip": "6.50.0",
+    "postcss": "8.5.34",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
