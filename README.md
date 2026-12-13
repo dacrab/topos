@@ -23,7 +23,7 @@ You need Bun, a Postgres database, and Clerk keys. Neon is a good Postgres choic
 ```bash
 bun install
 cp .env.example .env   # DATABASE_URL + Clerk keys
-bun run db:push
+bun run db:migrate
 bunx next dev
 ```
 

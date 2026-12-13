@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "validate": "bun run typecheck && bun run lint && bun run knip",
     "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",
