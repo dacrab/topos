@@ -10,15 +10,10 @@ const MAX_IMPORT_ROWS = 1000;
 const MAX_IMPORT_FILE_SIZE = 5 * 1024 * 1024;
 const INSERT_CHUNK_SIZE = 500;
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const contactRowSchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().optional(),
-  email: z
-    .string()
-    .refine((v) => !v || EMAIL_RE.test(v), "Invalid email")
-    .optional(),
+  email: z.string().email("Invalid email").optional(),
   phone: z.string().optional(),
   type: z.enum(CONTACT_TYPES).default("LEAD"),
   source: z.string().optional(),

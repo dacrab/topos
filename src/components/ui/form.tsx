@@ -2,7 +2,6 @@ import type { LabelHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Input, Textarea } from "./input";
-import { Switch } from "./switch";
 
 export function Label({
   className,
@@ -21,30 +20,6 @@ export function Label({
     >
       {children}
     </label>
-  );
-}
-
-export function ToggleItem({
-  name,
-  label,
-  description,
-  defaultChecked,
-}: {
-  name: string;
-  label: string;
-  description?: string;
-  defaultChecked?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-border py-4 transition-colors">
-      <div className="space-y-1">
-        <span className="text-sm font-medium text-foreground">{label}</span>
-        {description && (
-          <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
-        )}
-      </div>
-      <Switch name={name} defaultChecked={defaultChecked} />
-    </div>
   );
 }
 

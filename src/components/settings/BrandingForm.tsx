@@ -157,10 +157,7 @@ export function BrandingForm({ tenant }: BrandingFormProps) {
         }
       };
 
-      cleanupField("primary", HEX_COLOR);
-      cleanupField("darkPrimary", HEX_COLOR);
-      cleanupField("accent", HEX_COLOR);
-      cleanupField("darkAccent", HEX_COLOR);
+      for (const name of COLOR_FIELDS) cleanupField(name, HEX_COLOR);
       cleanupField("radius", CSS_LENGTH);
 
       const logoUrl = await logo.upload();

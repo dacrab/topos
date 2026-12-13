@@ -14,11 +14,12 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
   if (!tenant.onboardingCompleted) redirect("/onboarding");
 
-  const activities = await db.query.activity.findMany({
-    where: eq(activity.tenantId, tenant.id),
-    orderBy: desc(activity.createdAt),
-    limit: 5,
-  });
+  const activities = await db
+    .select()
+    .from(activity)
+    .where(eq(activity.tenantId, tenant.id))
+    .orderBy(desc(activity.createdAt))
+    .limit(5);
 
   return (
     <DashboardShell tenantName={tenant.name} activities={activities}>

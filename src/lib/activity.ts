@@ -62,7 +62,7 @@ export async function logAudit(input: {
   }
 }
 
-export async function refExists(
+async function refExists(
   table: PgTable,
   idCol: PgColumn,
   tenantCol: PgColumn,

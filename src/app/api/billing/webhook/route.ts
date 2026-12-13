@@ -12,28 +12,15 @@ type WebhookHeaders = {
   "webhook-signature": string;
 };
 
-/**
- * Polar secrets created before 2026-09-08 use a legacy key derivation:
- * base64-encode the whole `whsec_…` string before verifying. Newer secrets are
- * passed as-is. Standard Webhooks verifies the id, timestamp, and body together
- * and enforces the replay window.
- */
+// Standard Webhooks verifies the id, timestamp, and body together and
+// enforces the replay window.
 function verifySignature(payload: string, headers: Headers, secret: string): unknown {
   const webhookHeaders: WebhookHeaders = {
     "webhook-id": headers.get("webhook-id") ?? "",
     "webhook-timestamp": headers.get("webhook-timestamp") ?? "",
     "webhook-signature": headers.get("webhook-signature") ?? "",
   };
-
-  for (const candidate of [secret, Buffer.from(secret, "utf8").toString("base64")]) {
-    try {
-      return new Webhook(candidate).verify(payload, webhookHeaders);
-    } catch {
-      // Try the legacy key derivation next.
-    }
-  }
-
-  throw new Error("Invalid webhook signature");
+  return new Webhook(secret).verify(payload, webhookHeaders);
 }
 
 const customerMetadataSchema = z.record(z.string(), z.string()).optional();
@@ -65,13 +52,7 @@ const polarEventSchema = z.discriminatedUnion("type", [
 type CheckoutEventData = z.infer<typeof checkoutDataSchema>;
 type SubscriptionEventData = z.infer<typeof subscriptionDataSchema>;
 
-const handledEventTypes = new Set([
-  "checkout.created",
-  "checkout.updated",
-  "subscription.active",
-  "subscription.updated",
-  "subscription.canceled",
-]);
+const handledEventTypes = new Set<string>(polarEventSchema.options.map((o) => o.shape.type.value));
 
 function extractTenantId(eventData: SubscriptionEventData): string | null {
   return eventData.customer_metadata?.tenant_id ?? null;

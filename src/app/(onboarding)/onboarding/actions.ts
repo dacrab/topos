@@ -2,21 +2,13 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
+import type { z } from "zod";
 import { teamMember, tenant, user } from "@/db/schema";
-import { actionMessages } from "@/lib/action-messages";
 import { withUser } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
 import type { ActionResult, TenantBranding } from "@/lib/types";
-import { onboardingSchema } from "@/lib/validation";
-
-type OnboardingData = {
-  agencyName: string;
-  slug: string;
-  phone: string;
-  email: string;
-  address: string;
-  website: string;
-};
+import { onboardingSchema, validationError } from "@/lib/validation";
 
 async function createOrUpdateTenant(
   userId: string,
@@ -64,14 +56,13 @@ async function ensureTeamMember(userId: string, tenantId: string): Promise<void>
   }
 }
 
-export async function completeOnboarding(data: OnboardingData): Promise<ActionResult> {
+export async function completeOnboarding(
+  data: z.infer<typeof onboardingSchema>,
+): Promise<ActionResult> {
   return withUser(async (userId) => {
-    const t = await actionMessages();
+    const t = await getTranslations("Actions");
     const parsed = onboardingSchema.safeParse(data);
-    if (!parsed.success) {
-      const firstError = parsed.error.issues[0];
-      return { success: false, message: firstError?.message ?? t("invalidInput") };
-    }
+    if (!parsed.success) return validationError(parsed.error);
     const validatedData = parsed.data;
 
     const [[existingSlug], [dbUser]] = await Promise.all([

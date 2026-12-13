@@ -24,8 +24,7 @@ export function NewCommissionForm({ deals, agents }: { deals: Option[]; agents: 
         "listing_side") as (typeof COMMISSION_TYPES)[number],
     };
     const result = await createCommission(data);
-    if (result.success) toast.success(t("commissionRecorded"));
-    else toast.error(result.message);
+    toast[result.success ? "success" : "error"](result.message);
   }
 
   return (

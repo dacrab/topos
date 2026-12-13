@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { listing } from "@/db/schema";
-import { actionMessages } from "@/lib/action-messages";
 import { withTenant } from "@/lib/action-wrapper";
 import { type ActivityType, logActivity, logAudit } from "@/lib/activity";
 import { db } from "@/lib/db";
@@ -41,7 +41,7 @@ function parseListingForm(formData: FormData) {
 
 export async function createListing(formData: FormData): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
-    const t = await actionMessages();
+    const t = await getTranslations("Actions");
     const hit = await checkPlanLimit(tenantId, "listings");
     if (hit) return { success: false, message: await planLimitMessage(hit) };
 

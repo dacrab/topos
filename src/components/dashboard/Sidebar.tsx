@@ -1,5 +1,6 @@
 "use client";
 
+import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { useClerk, useUser } from "@clerk/nextjs";
 import {
   Activity,
@@ -18,12 +19,26 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Logo } from "@/components/common/Logo";
 import { Button } from "@/components/ui/button";
-import { Tooltip } from "@/components/ui/tooltip";
 import { cn, getInitials } from "@/lib/utils";
+
+function Tooltip({ children, label }: { children: ReactElement; label: string }) {
+  return (
+    <BaseTooltip.Root>
+      <BaseTooltip.Trigger className="inline-flex" render={children} />
+      <BaseTooltip.Portal>
+        <BaseTooltip.Positioner sideOffset={6}>
+          <BaseTooltip.Popup className="z-50 rounded-[2px] bg-foreground px-2.5 py-1.5 meta-caps text-background shadow-elevated transition-[opacity,transform] duration-150 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0">
+            {label}
+          </BaseTooltip.Popup>
+        </BaseTooltip.Positioner>
+      </BaseTooltip.Portal>
+    </BaseTooltip.Root>
+  );
+}
 
 const NAV_LINKS = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard, index: "01" },
@@ -221,74 +236,76 @@ export function Sidebar({
   );
 
   return (
-    <aside
-      className={cn(
-        "flex h-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200",
-        collapsed ? "w-[64px]" : "w-60",
-        className,
-      )}
-    >
-      <div
+    <BaseTooltip.Provider delay={300}>
+      <aside
         className={cn(
-          "flex h-14 shrink-0 items-center border-b border-sidebar-border",
-          collapsed ? "justify-center px-2" : "px-4",
+          "flex h-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200",
+          collapsed ? "w-[64px]" : "w-60",
+          className,
         )}
       >
-        <Link
-          href="/dashboard"
-          aria-label={tc("dashboard")}
-          className="flex min-w-0 items-center gap-2.5 transition-opacity hover:opacity-80"
+        <div
+          className={cn(
+            "flex h-14 shrink-0 items-center border-b border-sidebar-border",
+            collapsed ? "justify-center px-2" : "px-4",
+          )}
         >
-          <Logo compact showText={false} />
-          {!collapsed && (
-            <span className="truncate font-display text-lg tracking-[-0.02em] text-sidebar-foreground">
-              Topos
-            </span>
-          )}
-        </Link>
-      </div>
-
-      <nav
-        id="sidebar-nav"
-        aria-label={tc("sidebarNavigation")}
-        className="flex flex-1 flex-col overflow-y-auto py-3"
-      >
-        {!collapsed && (
-          <p className="mb-2 px-3 micro-caps text-sidebar-foreground/40">{tc("workspace")}</p>
-        )}
-        <div className={cn("flex flex-col", collapsed ? "px-1.5" : "px-2")}>
-          {NAV_LINKS.map(renderLink)}
-        </div>
-
-        <div className={cn("mt-auto pt-4", collapsed ? "px-1.5" : "px-2")}>
-          <div
-            className={cn(
-              "mb-2 border-t border-sidebar-border pt-4",
-              collapsed ? "mx-1" : "mx-1 px-1",
+          <Link
+            href="/dashboard"
+            aria-label={tc("dashboard")}
+            className="flex min-w-0 items-center gap-2.5 transition-opacity hover:opacity-80"
+          >
+            <Logo compact showText={false} />
+            {!collapsed && (
+              <span className="truncate font-display text-lg tracking-[-0.02em] text-sidebar-foreground">
+                Topos
+              </span>
             )}
-          />
-          {!collapsed && (
-            <p className="mb-2 px-2 micro-caps text-sidebar-foreground/40">{tc("settings")}</p>
-          )}
-          {renderLink(SETTINGS_LINK)}
+          </Link>
         </div>
-      </nav>
 
-      <SidebarFooter
-        collapsed={collapsed}
-        forceExpanded={forceExpanded}
-        initials={initials}
-        name={user?.fullName || user?.primaryEmailAddress?.emailAddress}
-        email={user?.primaryEmailAddress?.emailAddress}
-        loading={loading}
-        labels={{
-          logOut: tc("logOut"),
-          expand: tc("expandSidebar"),
-          collapse: tc("collapseSidebar"),
-        }}
-        onLogout={handleLogout}
-        onToggle={toggle}
-      />
-    </aside>
+        <nav
+          id="sidebar-nav"
+          aria-label={tc("sidebarNavigation")}
+          className="flex flex-1 flex-col overflow-y-auto py-3"
+        >
+          {!collapsed && (
+            <p className="mb-2 px-3 micro-caps text-sidebar-foreground/40">{tc("workspace")}</p>
+          )}
+          <div className={cn("flex flex-col", collapsed ? "px-1.5" : "px-2")}>
+            {NAV_LINKS.map(renderLink)}
+          </div>
+
+          <div className={cn("mt-auto pt-4", collapsed ? "px-1.5" : "px-2")}>
+            <div
+              className={cn(
+                "mb-2 border-t border-sidebar-border pt-4",
+                collapsed ? "mx-1" : "mx-1 px-1",
+              )}
+            />
+            {!collapsed && (
+              <p className="mb-2 px-2 micro-caps text-sidebar-foreground/40">{tc("settings")}</p>
+            )}
+            {renderLink(SETTINGS_LINK)}
+          </div>
+        </nav>
+
+        <SidebarFooter
+          collapsed={collapsed}
+          forceExpanded={forceExpanded}
+          initials={initials}
+          name={user?.fullName || user?.primaryEmailAddress?.emailAddress}
+          email={user?.primaryEmailAddress?.emailAddress}
+          loading={loading}
+          labels={{
+            logOut: tc("logOut"),
+            expand: tc("expandSidebar"),
+            collapse: tc("collapseSidebar"),
+          }}
+          onLogout={handleLogout}
+          onToggle={toggle}
+        />
+      </aside>
+    </BaseTooltip.Provider>
   );
 }

@@ -18,9 +18,11 @@ async function getListingData(subdomain: string, id: string) {
   const tenant = await getTenant(subdomain);
   if (!tenant) notFound();
 
-  const listingData = await db.query.listing.findFirst({
-    where: and(eq(listing.id, id), eq(listing.tenantId, tenant.id)),
-  });
+  const [listingData] = await db
+    .select()
+    .from(listing)
+    .where(and(eq(listing.id, id), eq(listing.tenantId, tenant.id)))
+    .limit(1);
   if (!listingData) notFound();
 
   return { listingData, tenant };

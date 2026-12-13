@@ -2,9 +2,9 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { appointment, contact, listing, teamMember } from "@/db/schema";
-import { actionMessages } from "@/lib/action-messages";
 import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logAudit } from "@/lib/activity";
 import { APPOINTMENT_TYPES, RECURRENCE_OPTIONS } from "@/lib/config";
@@ -107,7 +107,7 @@ export async function createAppointment(
   data: z.infer<typeof appointmentSchema>,
 ): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
-    const t = await actionMessages();
+    const t = await getTranslations("Actions");
     const parsed = appointmentSchema.safeParse(data);
     if (!parsed.success) return validationError(parsed.error);
     const v = parsed.data;

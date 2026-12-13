@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { contact, deal, document, listing } from "@/db/schema";
-import { actionMessages } from "@/lib/action-messages";
 import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logActivity, logAudit } from "@/lib/activity";
 import { ALLOWED_DOCUMENT_TYPES, DOCUMENT_TYPES, MAX_FILE_SIZE } from "@/lib/config";
@@ -30,7 +30,7 @@ async function persistDocument(
   file: File,
   v: DocumentRef,
 ): Promise<UploadedResult> {
-  const t = await actionMessages();
+  const t = await getTranslations("Actions");
   const buffer = Buffer.from(await file.arrayBuffer());
   const key = storageKey(tenantId, "documents", file.name);
   const url = await uploadToR2(key, buffer, file.type);
@@ -61,22 +61,23 @@ async function persistDocument(
   return { success: true, message: t("documentUploaded"), document: created };
 }
 
-/** Returns the uploaded file, or a message describing why it was rejected. */
-async function validateUploadFile(formData: FormData): Promise<File | string> {
-  const t = await actionMessages();
+/** Returns the uploaded file, or the Actions translation key for why it was rejected. */
+function validateUploadFile(
+  formData: FormData,
+): File | "noFileProvided" | "fileTooLarge" | "fileTypeNotAllowed" {
   const entry = formData.get("file");
   const file = entry instanceof File ? entry : null;
-  if (!file) return t("noFileProvided");
-  if (file.size > MAX_FILE_SIZE) return t("fileTooLarge");
-  if (!ALLOWED_DOCUMENT_TYPES.includes(file.type)) return t("fileTypeNotAllowed");
+  if (!file) return "noFileProvided";
+  if (file.size > MAX_FILE_SIZE) return "fileTooLarge";
+  if (!ALLOWED_DOCUMENT_TYPES.includes(file.type)) return "fileTypeNotAllowed";
   return file;
 }
 
 export async function uploadDocument(formData: FormData): Promise<UploadedResult> {
   return withTenant(async ({ userId, tenantId }) => {
-    const t = await actionMessages();
-    const file = await validateUploadFile(formData);
-    if (typeof file === "string") return { success: false, message: file };
+    const t = await getTranslations("Actions");
+    const file = validateUploadFile(formData);
+    if (typeof file === "string") return { success: false, message: t(file) };
 
     const parsed = uploadDocumentSchema.safeParse({
       type: formData.get("type")?.toString() ?? "",

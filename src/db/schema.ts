@@ -1,14 +1,16 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
-  type AnyPgColumn,
   boolean,
+  check,
   doublePrecision,
+  foreignKey,
   index,
   integer,
   json,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
   ListingAddress,
@@ -30,8 +32,7 @@ export const user = pgTable(
     tenantId: text("tenantId").references(() => tenant.id, { onDelete: "set null" }),
   },
   (table) => ({
-    emailIdx: index("idx_user_email").on(table.email),
-    tenantIdIdx: index("idx_user_tenantId").on(table.tenantId),
+    tenantIdIdx: index("user_tenantid_idx").on(table.tenantId),
   }),
 );
 
@@ -78,7 +79,16 @@ export const teamMember = pgTable(
     updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_teamMember_tenantId").on(table.tenantId),
+    tenantIdIdx: index("teamMember_tenant_idx").on(table.tenantId),
+    userTenantUnique: uniqueIndex("teamMember_userId_tenantId_unique").on(
+      table.userId,
+      table.tenantId,
+    ),
+    tenantIdIdUnique: uniqueIndex("teamMember_tenant_id_unique").on(table.tenantId, table.id),
+    roleCheck: check(
+      "chk_team_member_role",
+      sql`${table.role} in ('owner', 'admin', 'agent', 'viewer')`,
+    ),
   }),
 );
 
@@ -95,7 +105,7 @@ export const listing = pgTable(
     images: text("images").array(),
     address: json("address").$type<ListingAddress>(),
     features: json("features").$type<ListingFeatures>(),
-    agentId: text("agentId").references(() => teamMember.id, { onDelete: "set null" }),
+    agentId: text("agentId"),
     tenantId: text("tenantId")
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
@@ -103,9 +113,21 @@ export const listing = pgTable(
     updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_listing_tenantId").on(table.tenantId),
-    tenantStatusIdx: index("idx_listing_tenantId_status").on(table.tenantId, table.status),
-    agentIdIdx: index("idx_listing_agentId").on(table.agentId),
+    tenantStatusIdx: index("listing_status_idx").on(table.tenantId, table.status),
+    agentIdIdx: index("listing_agentid_idx").on(table.agentId),
+    tenantIdIdUnique: uniqueIndex("listing_tenant_id_unique").on(table.tenantId, table.id),
+    // ON DELETE SET NULL (agentId) is written in the migration SQL: drizzle
+    // cannot express the column list, and plain SET NULL would null tenantId.
+    agentTenantFk: foreignKey({
+      name: "listing_agent_tenant_fk",
+      columns: [table.tenantId, table.agentId],
+      foreignColumns: [teamMember.tenantId, teamMember.id],
+    }).onDelete("set null"),
+    priceCheck: check("chk_listing_price_positive", sql`${table.price} >= 0`),
+    statusCheck: check(
+      "chk_listing_status",
+      sql`${table.status} in ('DRAFT', 'PUBLISHED', 'ARCHIVED')`,
+    ),
   }),
 );
 
@@ -122,9 +144,7 @@ export const contact = pgTable(
     type: text("type").default("LEAD").notNull(),
     source: text("source"),
     notes: text("notes"),
-    assignedAgentId: text("assignedAgentId").references(() => teamMember.id, {
-      onDelete: "set null",
-    }),
+    assignedAgentId: text("assignedAgentId"),
     tenantId: text("tenantId")
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
@@ -132,8 +152,18 @@ export const contact = pgTable(
     updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_contact_tenantId").on(table.tenantId),
-    assignedAgentIdIdx: index("idx_contact_assignedAgentId").on(table.assignedAgentId),
+    tenantTypeIdx: index("contact_type_idx").on(table.tenantId, table.type),
+    assignedAgentIdIdx: index("contact_assignedagentid_idx").on(table.assignedAgentId),
+    tenantIdIdUnique: uniqueIndex("contact_tenant_id_unique").on(table.tenantId, table.id),
+    agentTenantFk: foreignKey({
+      name: "contact_agent_tenant_fk",
+      columns: [table.tenantId, table.assignedAgentId],
+      foreignColumns: [teamMember.tenantId, teamMember.id],
+    }).onDelete("set null"),
+    typeCheck: check(
+      "chk_contact_type",
+      sql`${table.type} in ('LEAD', 'CLIENT', 'VENDOR', 'OTHER')`,
+    ),
   }),
 );
 
@@ -150,12 +180,25 @@ export const activity = pgTable(
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
     userId: text("userId").references(() => user.id, { onDelete: "set null" }),
-    listingId: text("listingId").references(() => listing.id, { onDelete: "set null" }),
-    contactId: text("contactId").references(() => contact.id, { onDelete: "set null" }),
+    listingId: text("listingId"),
+    contactId: text("contactId"),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_activity_tenantId").on(table.tenantId),
+    tenantCreatedIdx: index("activity_tenantid_createdat_idx").on(table.tenantId, table.createdAt),
+    userIdIdx: index("activity_userid_idx").on(table.userId),
+    listingIdIdx: index("activity_listingid_idx").on(table.listingId),
+    contactIdIdx: index("activity_contactid_idx").on(table.contactId),
+    listingTenantFk: foreignKey({
+      name: "activity_listing_tenant_fk",
+      columns: [table.tenantId, table.listingId],
+      foreignColumns: [listing.tenantId, listing.id],
+    }).onDelete("set null"),
+    contactTenantFk: foreignKey({
+      name: "activity_contact_tenant_fk",
+      columns: [table.tenantId, table.contactId],
+      foreignColumns: [contact.tenantId, contact.id],
+    }).onDelete("set null"),
   }),
 );
 
@@ -171,9 +214,9 @@ export const deal = pgTable(
     price: doublePrecision("price"),
     commission: doublePrecision("commission"),
     closedAt: timestamp("closedAt"),
-    listingId: text("listingId").references(() => listing.id, { onDelete: "set null" }),
-    contactId: text("contactId").references(() => contact.id, { onDelete: "set null" }),
-    agentId: text("agentId").references(() => teamMember.id, { onDelete: "set null" }),
+    listingId: text("listingId"),
+    contactId: text("contactId"),
+    agentId: text("agentId"),
     tenantId: text("tenantId")
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
@@ -181,8 +224,38 @@ export const deal = pgTable(
     updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_deal_tenantId").on(table.tenantId),
-    agentIdIdx: index("idx_deal_agentId").on(table.agentId),
+    tenantStageIdx: index("deal_stage_idx").on(table.tenantId, table.stage),
+    agentIdIdx: index("deal_agentid_idx").on(table.agentId),
+    listingIdIdx: index("deal_listingid_idx").on(table.listingId),
+    contactIdIdx: index("deal_contactid_idx").on(table.contactId),
+    tenantIdIdUnique: uniqueIndex("deal_tenant_id_unique").on(table.tenantId, table.id),
+    listingTenantFk: foreignKey({
+      name: "deal_listing_tenant_fk",
+      columns: [table.tenantId, table.listingId],
+      foreignColumns: [listing.tenantId, listing.id],
+    }).onDelete("set null"),
+    contactTenantFk: foreignKey({
+      name: "deal_contact_tenant_fk",
+      columns: [table.tenantId, table.contactId],
+      foreignColumns: [contact.tenantId, contact.id],
+    }).onDelete("set null"),
+    agentTenantFk: foreignKey({
+      name: "deal_agent_tenant_fk",
+      columns: [table.tenantId, table.agentId],
+      foreignColumns: [teamMember.tenantId, teamMember.id],
+    }).onDelete("set null"),
+    priceCheck: check(
+      "chk_deal_price_non_negative",
+      sql`${table.price} is null or ${table.price} >= 0`,
+    ),
+    stageCheck: check(
+      "chk_deal_stage",
+      sql`${table.stage} in ('new', 'contacted', 'viewing', 'offer', 'negotiation', 'closed_won', 'closed_lost')`,
+    ),
+    statusCheck: check(
+      "chk_deal_status",
+      sql`${table.status} in ('active', 'completed', 'cancelled')`,
+    ),
   }),
 );
 
@@ -192,12 +265,8 @@ export const commission = pgTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    dealId: text("dealId")
-      .notNull()
-      .references(() => deal.id, { onDelete: "cascade" }),
-    agentId: text("agentId")
-      .notNull()
-      .references(() => teamMember.id, { onDelete: "cascade" }),
+    dealId: text("dealId").notNull(),
+    agentId: text("agentId").notNull(),
     amount: doublePrecision("amount"),
     type: text("type").notNull(),
     status: text("status").default("pending").notNull(),
@@ -208,7 +277,31 @@ export const commission = pgTable(
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_commission_tenantId").on(table.tenantId),
+    tenantStatusIdx: index("commission_status_idx").on(table.tenantId, table.status),
+    dealIdIdx: index("commission_dealid_idx").on(table.dealId),
+    agentIdIdx: index("commission_agentid_idx").on(table.agentId),
+    dealTenantFk: foreignKey({
+      name: "commission_deal_tenant_fk",
+      columns: [table.tenantId, table.dealId],
+      foreignColumns: [deal.tenantId, deal.id],
+    }).onDelete("cascade"),
+    agentTenantFk: foreignKey({
+      name: "commission_agent_tenant_fk",
+      columns: [table.tenantId, table.agentId],
+      foreignColumns: [teamMember.tenantId, teamMember.id],
+    }).onDelete("cascade"),
+    amountCheck: check(
+      "chk_commission_amount_positive",
+      sql`${table.amount} is null or ${table.amount} >= 0`,
+    ),
+    statusCheck: check(
+      "chk_commission_status",
+      sql`${table.status} in ('pending', 'paid', 'cancelled')`,
+    ),
+    typeCheck: check(
+      "chk_commission_type",
+      sql`${table.type} in ('listing_side', 'buying_side', 'referral', 'bonus')`,
+    ),
   }),
 );
 
@@ -222,9 +315,9 @@ export const document = pgTable(
     url: text("url").notNull(),
     type: text("type").notNull(),
     size: doublePrecision("size"),
-    dealId: text("dealId").references(() => deal.id, { onDelete: "set null" }),
-    listingId: text("listingId").references(() => listing.id, { onDelete: "set null" }),
-    contactId: text("contactId").references(() => contact.id, { onDelete: "set null" }),
+    dealId: text("dealId"),
+    listingId: text("listingId"),
+    contactId: text("contactId"),
     uploadedBy: text("uploadedBy")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -234,7 +327,30 @@ export const document = pgTable(
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_document_tenantId").on(table.tenantId),
+    tenantIdIdx: index("document_tenant_idx").on(table.tenantId),
+    dealIdIdx: index("document_dealid_idx").on(table.dealId),
+    listingIdIdx: index("document_listingid_idx").on(table.listingId),
+    contactIdIdx: index("document_contactid_idx").on(table.contactId),
+    uploadedByIdx: index("document_uploadedby_idx").on(table.uploadedBy),
+    dealTenantFk: foreignKey({
+      name: "document_deal_tenant_fk",
+      columns: [table.tenantId, table.dealId],
+      foreignColumns: [deal.tenantId, deal.id],
+    }).onDelete("set null"),
+    listingTenantFk: foreignKey({
+      name: "document_listing_tenant_fk",
+      columns: [table.tenantId, table.listingId],
+      foreignColumns: [listing.tenantId, listing.id],
+    }).onDelete("set null"),
+    contactTenantFk: foreignKey({
+      name: "document_contact_tenant_fk",
+      columns: [table.tenantId, table.contactId],
+      foreignColumns: [contact.tenantId, contact.id],
+    }).onDelete("set null"),
+    typeCheck: check(
+      "chk_document_type",
+      sql`${table.type} in ('contract', 'disclosure', 'inspection', 'appraisal', 'other')`,
+    ),
   }),
 );
 
@@ -251,12 +367,10 @@ export const appointment = pgTable(
     notes: text("notes"),
     recurrence: text("recurrence"),
     recurrenceEnd: timestamp("recurrenceEnd"),
-    parentId: text("parentId").references((): AnyPgColumn => appointment.id, {
-      onDelete: "set null",
-    }),
-    listingId: text("listingId").references(() => listing.id, { onDelete: "set null" }),
-    contactId: text("contactId").references(() => contact.id, { onDelete: "set null" }),
-    agentId: text("agentId").references(() => teamMember.id, { onDelete: "set null" }),
+    parentId: text("parentId"),
+    listingId: text("listingId"),
+    contactId: text("contactId"),
+    agentId: text("agentId"),
     tenantId: text("tenantId")
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
@@ -264,7 +378,39 @@ export const appointment = pgTable(
     updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_appointment_tenantId").on(table.tenantId),
+    tenantStartIdx: index("appointment_start_idx").on(table.tenantId, table.startAt),
+    agentIdIdx: index("appointment_agentid_idx").on(table.agentId),
+    contactIdIdx: index("appointment_contactid_idx").on(table.contactId),
+    listingIdIdx: index("appointment_listingid_idx").on(table.listingId),
+    tenantIdIdUnique: uniqueIndex("appointment_tenant_id_unique").on(table.tenantId, table.id),
+    listingTenantFk: foreignKey({
+      name: "appointment_listing_tenant_fk",
+      columns: [table.tenantId, table.listingId],
+      foreignColumns: [listing.tenantId, listing.id],
+    }).onDelete("set null"),
+    contactTenantFk: foreignKey({
+      name: "appointment_contact_tenant_fk",
+      columns: [table.tenantId, table.contactId],
+      foreignColumns: [contact.tenantId, contact.id],
+    }).onDelete("set null"),
+    agentTenantFk: foreignKey({
+      name: "appointment_agent_tenant_fk",
+      columns: [table.tenantId, table.agentId],
+      foreignColumns: [teamMember.tenantId, teamMember.id],
+    }).onDelete("set null"),
+    parentTenantFk: foreignKey({
+      name: "appointment_parent_tenant_fk",
+      columns: [table.tenantId, table.parentId],
+      foreignColumns: [table.tenantId, table.id],
+    }).onDelete("set null"),
+    endAfterStartCheck: check(
+      "chk_appointment_end_after_start",
+      sql`${table.endAt} > ${table.startAt}`,
+    ),
+    typeCheck: check(
+      "chk_appointment_type",
+      sql`${table.type} in ('viewing', 'meeting', 'inspection', 'open_house')`,
+    ),
   }),
 );
 
@@ -285,7 +431,9 @@ export const auditLog = pgTable(
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_auditLog_tenantId").on(table.tenantId),
+    tenantCreatedIdx: index("auditlog_tenantid_createdat_idx").on(table.tenantId, table.createdAt),
+    entityIdx: index("auditlog_entity_idx").on(table.entity, table.entityId),
+    userIdIdx: index("auditlog_userid_idx").on(table.userId),
   }),
 );
 
@@ -304,7 +452,7 @@ export const apiKey = pgTable(
     lastUsedAt: timestamp("lastUsedAt"),
   },
   (table) => ({
-    tenantIdIdx: index("idx_apiKey_tenantId").on(table.tenantId),
+    tenantIdIdx: index("apikey_tenant_idx").on(table.tenantId),
   }),
 );
 
@@ -325,7 +473,7 @@ export const webhook = pgTable(
     updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_webhook_tenantId").on(table.tenantId),
+    tenantIdIdx: index("webhook_tenant_idx").on(table.tenantId),
   }),
 );
 
@@ -346,7 +494,15 @@ export const invitation = pgTable(
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => ({
-    tenantIdIdx: index("idx_invitation_tenantId").on(table.tenantId),
+    tenantIdIdx: index("invitation_tenant_idx").on(table.tenantId),
+    invitedByIdx: index("invitation_invitedby_idx").on(table.invitedBy),
+    pendingEmailUnique: uniqueIndex("invitation_email_tenantId_pending_unique")
+      .on(table.email, table.tenantId)
+      .where(sql`${table.status} = 'pending'`),
+    roleCheck: check(
+      "chk_invitation_role",
+      sql`${table.role} in ('owner', 'admin', 'agent', 'viewer')`,
+    ),
   }),
 );
 
@@ -362,117 +518,10 @@ export const rateLimit = pgTable("rateLimit", {
   resetAt: timestamp("resetAt", { withTimezone: true }).notNull(),
 });
 
-// Relations
-
-export const tenantRelations = relations(tenant, ({ many }) => ({
-  users: many(user),
-  listings: many(listing),
-  contacts: many(contact),
-  activities: many(activity),
-  deals: many(deal),
-  commissions: many(commission),
-  documents: many(document),
-  appointments: many(appointment),
-  auditLogs: many(auditLog),
-  teamMembers: many(teamMember),
-  invitations: many(invitation),
-  apiKeys: many(apiKey),
-  webhooks: many(webhook),
-}));
-
-export const userRelations = relations(user, ({ one, many }) => ({
-  tenant: one(tenant, { fields: [user.tenantId], references: [tenant.id] }),
-  activities: many(activity),
-  documents: many(document),
-  auditLogs: many(auditLog),
-  teamMemberships: many(teamMember),
-  invitationsSent: many(invitation),
-}));
-
-export const teamMemberRelations = relations(teamMember, ({ one, many }) => ({
-  user: one(user, { fields: [teamMember.userId], references: [user.id] }),
-  tenant: one(tenant, { fields: [teamMember.tenantId], references: [tenant.id] }),
-  listings: many(listing),
-  contacts: many(contact),
-  deals: many(deal),
-  commissions: many(commission),
-  appointments: many(appointment),
-}));
-
-export const listingRelations = relations(listing, ({ one, many }) => ({
-  tenant: one(tenant, { fields: [listing.tenantId], references: [tenant.id] }),
-  agent: one(teamMember, { fields: [listing.agentId], references: [teamMember.id] }),
-  activities: many(activity),
-  deals: many(deal),
-  documents: many(document),
-  appointments: many(appointment),
-}));
-
-export const contactRelations = relations(contact, ({ one, many }) => ({
-  tenant: one(tenant, { fields: [contact.tenantId], references: [tenant.id] }),
-  assignedAgent: one(teamMember, {
-    fields: [contact.assignedAgentId],
-    references: [teamMember.id],
-  }),
-  activities: many(activity),
-  deals: many(deal),
-  documents: many(document),
-  appointments: many(appointment),
-}));
-
+// Only relations actually loaded via `db.query…with` (dashboard activity feed).
 export const activityRelations = relations(activity, ({ one }) => ({
-  tenant: one(tenant, { fields: [activity.tenantId], references: [tenant.id] }),
-  user: one(user, { fields: [activity.userId], references: [user.id] }),
   listing: one(listing, { fields: [activity.listingId], references: [listing.id] }),
   contact: one(contact, { fields: [activity.contactId], references: [contact.id] }),
-}));
-
-export const dealRelations = relations(deal, ({ one, many }) => ({
-  listing: one(listing, { fields: [deal.listingId], references: [listing.id] }),
-  contact: one(contact, { fields: [deal.contactId], references: [contact.id] }),
-  agent: one(teamMember, { fields: [deal.agentId], references: [teamMember.id] }),
-  tenant: one(tenant, { fields: [deal.tenantId], references: [tenant.id] }),
-  commissions: many(commission),
-  documents: many(document),
-}));
-
-export const commissionRelations = relations(commission, ({ one }) => ({
-  deal: one(deal, { fields: [commission.dealId], references: [deal.id] }),
-  agent: one(teamMember, { fields: [commission.agentId], references: [teamMember.id] }),
-  tenant: one(tenant, { fields: [commission.tenantId], references: [tenant.id] }),
-}));
-
-export const documentRelations = relations(document, ({ one }) => ({
-  deal: one(deal, { fields: [document.dealId], references: [deal.id] }),
-  listing: one(listing, { fields: [document.listingId], references: [listing.id] }),
-  contact: one(contact, { fields: [document.contactId], references: [contact.id] }),
-  uploader: one(user, { fields: [document.uploadedBy], references: [user.id] }),
-  tenant: one(tenant, { fields: [document.tenantId], references: [tenant.id] }),
-}));
-
-export const appointmentRelations = relations(appointment, ({ one }) => ({
-  listing: one(listing, { fields: [appointment.listingId], references: [listing.id] }),
-  contact: one(contact, { fields: [appointment.contactId], references: [contact.id] }),
-  agent: one(teamMember, { fields: [appointment.agentId], references: [teamMember.id] }),
-  tenant: one(tenant, { fields: [appointment.tenantId], references: [tenant.id] }),
-}));
-
-export const auditLogRelations = relations(auditLog, ({ one }) => ({
-  user: one(user, { fields: [auditLog.userId], references: [user.id] }),
-  tenant: one(tenant, { fields: [auditLog.tenantId], references: [tenant.id] }),
-}));
-
-export const invitationRelations = relations(invitation, ({ one }) => ({
-  tenant: one(tenant, { fields: [invitation.tenantId], references: [tenant.id] }),
-  inviter: one(user, { fields: [invitation.invitedBy], references: [user.id] }),
-}));
-
-export const apiKeyRelations = relations(apiKey, ({ one }) => ({
-  tenant: one(tenant, { fields: [apiKey.tenantId], references: [tenant.id] }),
-}));
-
-export const webhookRelations = relations(webhook, ({ one }) => ({
-  tenant: one(tenant, { fields: [webhook.tenantId], references: [tenant.id] }),
 }));
 
 // Types

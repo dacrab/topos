@@ -29,7 +29,7 @@ const clerkEnvelopeSchema = z.looseObject({ type: z.string() });
 
 type ClerkEnvelope = z.infer<typeof clerkEnvelopeSchema>;
 
-const handledEventTypes = new Set(["user.created", "user.updated", "user.deleted"]);
+const handledEventTypes = new Set<string>(clerkEventSchema.options.map((o) => o.shape.type.value));
 
 // email is globally unique; if another user already owns the new address,
 // keep their existing record intact and skip the email update for this one.
@@ -62,16 +62,11 @@ async function upsertClerkUser(data: ClerkUser): Promise<void> {
       set: {
         ...(safeEmail ? { email: safeEmail } : {}),
         name,
-        updatedAt: new Date(),
       },
     });
 }
 
-async function deleteClerkUser(data: { id: string }): Promise<void> {
-  await db.delete(user).where(eq(user.id, data.id));
-}
-
-async function handle(req: NextRequest): Promise<NextResponse> {
+export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!webhookSecret) {
     return NextResponse.json({ error: "Service not configured" }, { status: 500 });
   }
@@ -96,7 +91,7 @@ async function handle(req: NextRequest): Promise<NextResponse> {
   }
 
   if (!handledEventTypes.has(event.type)) {
-    // Event types we don't act on are acknowledged (previous behavior).
+    // Event types we don't act on are acknowledged so Clerk doesn't retry them.
     return NextResponse.json({ received: true });
   }
 
@@ -111,11 +106,9 @@ async function handle(req: NextRequest): Promise<NextResponse> {
       await upsertClerkUser(parsed.data.data);
       break;
     case "user.deleted":
-      await deleteClerkUser(parsed.data.data);
+      await db.delete(user).where(eq(user.id, parsed.data.data.id));
       break;
   }
 
   return NextResponse.json({ received: true });
 }
-
-export { handle as POST };

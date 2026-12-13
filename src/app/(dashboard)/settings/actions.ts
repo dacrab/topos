@@ -2,9 +2,9 @@
 
 import { and, count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import type { z } from "zod";
 import { invitation, teamMember, tenant, user } from "@/db/schema";
-import { actionMessages } from "@/lib/action-messages";
 import { withTenant, withUser } from "@/lib/action-wrapper";
 import { appUrl } from "@/lib/config";
 import { db } from "@/lib/db";
@@ -25,7 +25,7 @@ import {
 
 export async function updateProfile(formData: FormData): Promise<ActionResult> {
   return withUser(async (userId) => {
-    const t = await actionMessages();
+    const t = await getTranslations("Actions");
     const { get } = parseFormData(formData);
     const parsed = updateProfileSchema.safeParse({
       name: get("name"),
@@ -41,7 +41,7 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
 
 export async function updateNotifications(formData: FormData): Promise<ActionResult> {
   return withUser(async (userId) => {
-    const t = await actionMessages();
+    const t = await getTranslations("Actions");
     const { getBool } = parseFormData(formData);
 
     const parsed = notificationSettingsSchema.safeParse({
@@ -62,7 +62,7 @@ export async function updateNotifications(formData: FormData): Promise<ActionRes
 export async function inviteTeamMember(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ userId, tenantId, tenant }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const raw = {
         email: formData.get("email")?.toString().trim().toLowerCase(),
         role: formData.get("role")?.toString() || "agent",
@@ -139,7 +139,7 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
 export async function updateMemberRole(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ userId, tenantId }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const { get } = parseFormData(formData);
       const parsed = updateMemberRoleSchema.safeParse({
         memberId: get("memberId"),
@@ -180,7 +180,7 @@ export async function updateMemberRole(formData: FormData): Promise<ActionResult
 export async function removeMember(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const memberId = formData.get("memberId")?.toString();
       if (!memberId) return { success: false, message: t("memberIdRequired") };
 
@@ -205,7 +205,7 @@ export async function removeMember(formData: FormData): Promise<ActionResult> {
 export async function cancelInvitation(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const invitationId = formData.get("invitationId")?.toString();
       if (!invitationId) return { success: false, message: t("invitationIdRequired") };
 
@@ -255,15 +255,13 @@ function companyFormFields(formData: FormData): CompanyData {
 
 export async function updateCompany(formData: FormData): Promise<ActionResult> {
   return withTenant(
-    async ({ tenantId }) => {
-      const t = await actionMessages();
+    async ({ tenantId, tenant: currentTenant }) => {
+      const t = await getTranslations("Actions");
       const parsed = updateCompanySchema.safeParse(companyFormFields(formData));
       if (!parsed.success) return validationError(parsed.error);
       const data = parsed.data;
 
-      const [current] = await db.select().from(tenant).where(eq(tenant.id, tenantId)).limit(1);
-      if (!current) return { success: false, message: t("tenantNotFound") };
-      const currentBranding: TenantBranding = current.branding ?? {};
+      const currentBranding: TenantBranding = currentTenant.branding ?? {};
 
       const [updated] = await db
         .update(tenant)
@@ -285,8 +283,8 @@ export async function updateCompany(formData: FormData): Promise<ActionResult> {
 
 export async function updateBranding(formData: FormData): Promise<ActionResult> {
   return withTenant(
-    async ({ tenantId }) => {
-      const t = await actionMessages();
+    async ({ tenantId, tenant: currentTenant }) => {
+      const t = await getTranslations("Actions");
       const { get } = parseFormData(formData);
 
       const parsed = updateBrandingSchema.safeParse({
@@ -301,9 +299,7 @@ export async function updateBranding(formData: FormData): Promise<ActionResult> 
       if (!parsed.success) return validationError(parsed.error);
       const data = parsed.data;
 
-      const [current] = await db.select().from(tenant).where(eq(tenant.id, tenantId)).limit(1);
-      if (!current) return { success: false, message: t("tenantNotFound") };
-      const currentBranding: TenantBranding = current.branding ?? {};
+      const currentBranding: TenantBranding = currentTenant.branding ?? {};
 
       const [updated] = await db
         .update(tenant)

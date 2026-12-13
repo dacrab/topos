@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { commission, deal, teamMember } from "@/db/schema";
-import { actionMessages } from "@/lib/action-messages";
 import { withTenant } from "@/lib/action-wrapper";
-import { logAudit, refExists } from "@/lib/activity";
+import { checkRefs, logAudit } from "@/lib/activity";
 import { COMMISSION_TYPES } from "@/lib/config";
 import { db } from "@/lib/db";
 import type { ActionResult } from "@/lib/types";
@@ -22,21 +22,16 @@ export async function createCommission(
   data: z.infer<typeof commissionSchema>,
 ): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
-    const t = await actionMessages();
+    const t = await getTranslations("Actions");
     const parsed = commissionSchema.safeParse(data);
     if (!parsed.success) return validationError(parsed.error);
     const v = parsed.data;
 
-    if (!(await refExists(deal, deal.id, deal.tenantId, v.dealId, tenantId)))
-      return {
-        success: false,
-        message: t("notFoundInWorkspace", { entity: t("entityDeal") }),
-      };
-    if (!(await refExists(teamMember, teamMember.id, teamMember.tenantId, v.agentId, tenantId)))
-      return {
-        success: false,
-        message: t("notFoundInWorkspace", { entity: t("entityAgent") }),
-      };
+    const missing = await checkRefs(tenantId, [
+      { table: deal, id: v.dealId, label: t("entityDeal") },
+      { table: teamMember, id: v.agentId, label: t("entityAgent") },
+    ]);
+    if (missing) return { success: false, message: t("notFoundInWorkspace", { entity: missing }) };
 
     const [created] = await db
       .insert(commission)

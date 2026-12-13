@@ -21,8 +21,7 @@ export function NewDealForm({ stages }: { stages: { name: string; order: number 
       price: Number.isFinite(price) && price > 0 ? price : undefined,
     };
     const result = await createDeal(data);
-    if (result.success) toast.success(t("dealCreated"));
-    else toast.error(result.message);
+    toast[result.success ? "success" : "error"](result.message);
   }
 
   return (

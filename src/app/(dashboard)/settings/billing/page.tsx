@@ -7,12 +7,36 @@ import {
   PlanCard,
 } from "@/components/settings/BillingForms";
 import { DividerHeading, Panel, SectionHeader } from "@/components/ui/page";
-import { UsageStat } from "@/components/ui/stat";
-import { listing, teamMember, tenant as tenantTable } from "@/db/schema";
+import { listing, teamMember } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { getPlan, PLANS } from "@/lib/plans";
+
+function UsageStat({
+  label,
+  value,
+  progress,
+}: {
+  label: string;
+  value: string | number;
+  progress?: number | undefined;
+}) {
+  return (
+    <div className="border-l border-border pl-4 first:border-l-0 first:pl-0">
+      <div className="meta-caps text-muted-foreground">{label}</div>
+      <div className="mt-1.5 font-display text-xl tabular-nums text-foreground">{value}</div>
+      {progress !== undefined && (
+        <div className="mt-3 h-1 overflow-hidden bg-muted">
+          <div
+            className="h-full bg-accent transition-[width] duration-500"
+            style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default async function BillingSettingsPage() {
   const t = await getTranslations("Settings");
@@ -20,13 +44,12 @@ export default async function BillingSettingsPage() {
   const locale = await getLocale();
   const { tenant } = await requireTenant();
 
-  const [[sub], [listingCount], [memberCount]] = await Promise.all([
-    db.select().from(tenantTable).where(eq(tenantTable.id, tenant.id)).limit(1),
+  const [[listingCount], [memberCount]] = await Promise.all([
     db.select({ count: count() }).from(listing).where(eq(listing.tenantId, tenant.id)),
     db.select({ count: count() }).from(teamMember).where(eq(teamMember.tenantId, tenant.id)),
   ]);
 
-  const plan = getPlan(sub?.plan ?? "free");
+  const plan = getPlan(tenant.plan);
   const listingsUsed = listingCount?.count ?? 0;
   const membersUsed = memberCount?.count ?? 0;
   const listingsLimit = plan.limits.listings;
@@ -41,9 +64,9 @@ export default async function BillingSettingsPage() {
 
       <Panel
         title={tb(plan.nameKey)}
-        description={`${tenant.name} · ${sub?.status ?? "active"}`}
+        description={`${tenant.name} · ${tenant.status}`}
         icon={<CreditCard className="h-4 w-4" />}
-        action={sub?.polarCustomerId ? <ManageBillingBtn /> : null}
+        action={tenant.polarCustomerId ? <ManageBillingBtn /> : null}
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -78,7 +101,7 @@ export default async function BillingSettingsPage() {
           <UsageStat label={t("billingCycle")} value={t("monthly")} />
           <UsageStat
             label={t("nextBilling")}
-            value={sub?.currentPeriodEnd ? formatDate(sub.currentPeriodEnd, locale) : "—"}
+            value={tenant.currentPeriodEnd ? formatDate(tenant.currentPeriodEnd, locale) : "—"}
           />
         </div>
       </Panel>

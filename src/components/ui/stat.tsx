@@ -29,28 +29,3 @@ export function StatCard({ title, value, subtitle, icon: Icon, className }: Stat
     </div>
   );
 }
-
-export function UsageStat({
-  label,
-  value,
-  progress,
-}: {
-  label: string;
-  value: string | number;
-  progress?: number | undefined;
-}) {
-  return (
-    <div className="border-l border-border pl-4 first:border-l-0 first:pl-0">
-      <div className="meta-caps text-muted-foreground">{label}</div>
-      <div className="mt-1.5 font-display text-xl tabular-nums text-foreground">{value}</div>
-      {progress !== undefined && (
-        <div className="mt-3 h-1 overflow-hidden bg-muted">
-          <div
-            className="h-full bg-accent transition-[width] duration-500"
-            style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-          />
-        </div>
-      )}
-    </div>
-  );
-}

@@ -1,4 +1,3 @@
-import { Bath, Bed, Calendar, Maximize } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -67,43 +66,6 @@ export function ImageGallery({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-export function FeatureGrid({
-  features,
-  t,
-}: {
-  features: Partial<ListingFeatures>;
-  t: (key: string) => string;
-}) {
-  const items = [
-    { icon: Bed, value: features.beds, label: t("bedrooms") },
-    { icon: Bath, value: features.baths, label: t("bathrooms") },
-    { icon: Maximize, value: features.sqft, label: t("size"), suffix: " m²" },
-    { icon: Calendar, value: features.yearBuilt, label: t("yearBuilt") },
-  ].filter((item) => item.value != null);
-
-  if (items.length === 0) return null;
-
-  return (
-    <div className="grid grid-cols-2 border-t-2 border-foreground/85 sm:grid-cols-4">
-      {items.map(({ icon: Icon, value, label, suffix }) => (
-        <div
-          key={label}
-          className="border-b border-border py-4 pr-3 sm:border-b-0 sm:border-l sm:pl-3 sm:first:border-l-0 sm:first:pl-0"
-        >
-          <span className="flex items-center gap-1.5 micro-caps text-muted-foreground">
-            <Icon className="h-3 w-3 text-accent" />
-            {label}
-          </span>
-          <p className="mt-1.5 font-display text-xl leading-none tabular-nums">
-            {value}
-            {suffix}
-          </p>
-        </div>
-      ))}
     </div>
   );
 }

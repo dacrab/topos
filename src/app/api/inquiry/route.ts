@@ -81,24 +81,6 @@ async function createInquiryContact(tenantId: string, data: InquiryPayload) {
   return created ?? null;
 }
 
-async function recordActivity(
-  tenantId: string,
-  listingTitle: string,
-  listingId: string,
-  contactId: string | null,
-  message: string | null,
-) {
-  await logActivity({
-    tenantId,
-    type: "INQUIRY" satisfies ActivityType,
-    title: `New inquiry on ${listingTitle}`,
-    description: message,
-    listingId,
-    contactId,
-  });
-  await logAudit({ tenantId, action: "CREATE", entity: "contact", entityId: contactId });
-}
-
 async function notifyAgent(
   listingData: typeof listing.$inferSelect,
   inquirerName: string,
@@ -124,7 +106,7 @@ async function notifyAgent(
 
 export async function POST(request: Request) {
   if (!checkOrigin(request)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   if (!(await rateLimiter.hit(`inquiry:${clientIp(request)}`))) {
@@ -151,13 +133,20 @@ export async function POST(request: Request) {
 
   const newContact = await createInquiryContact(tenant.id, parsed.data);
 
-  await recordActivity(
-    tenant.id,
-    listingData.title,
-    parsed.data.listingId,
-    newContact?.id ?? null,
-    parsed.data.message || null,
-  );
+  await logActivity({
+    tenantId: tenant.id,
+    type: "INQUIRY" satisfies ActivityType,
+    title: `New inquiry on ${listingData.title}`,
+    description: parsed.data.message || null,
+    listingId: parsed.data.listingId,
+    contactId: newContact?.id ?? null,
+  });
+  await logAudit({
+    tenantId: tenant.id,
+    action: "CREATE",
+    entity: "contact",
+    entityId: newContact?.id ?? null,
+  });
   await dispatchWebhook(tenant.id, "contact.created", {
     contactId: newContact?.id,
     source: "website",

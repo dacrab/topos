@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { contact, deal, listing, teamMember } from "@/db/schema";
-import { actionMessages } from "@/lib/action-messages";
 import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logActivity, logAudit } from "@/lib/activity";
 import { DEAL_STATUSES } from "@/lib/config";
@@ -25,7 +25,7 @@ const dealSchema = z.object({
 
 export async function createDeal(data: z.input<typeof dealSchema>): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
-    const t = await actionMessages();
+    const t = await getTranslations("Actions");
     const parsed = dealSchema.safeParse(data);
     if (!parsed.success) return validationError(parsed.error);
     const v = parsed.data;

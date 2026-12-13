@@ -2,9 +2,9 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { apiKey, webhook } from "@/db/schema";
-import { actionMessages } from "@/lib/action-messages";
 import { withTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
 import type { ActionResult } from "@/lib/types";
@@ -22,7 +22,7 @@ const webhookInputSchema = z.object({
 export async function generateApiKey(formData: FormData) {
   return withTenant(
     async ({ tenantId }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const name = formData.get("name")?.toString().trim();
       if (!name) return { success: false, message: t("nameRequired") };
 
@@ -42,7 +42,7 @@ export async function generateApiKey(formData: FormData) {
 export async function deleteApiKey(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const id = formData.get("id")?.toString();
       if (!id) return { success: false, message: t("idRequired") };
       await db.delete(apiKey).where(and(eq(apiKey.id, id), eq(apiKey.tenantId, tenantId)));
@@ -56,7 +56,7 @@ export async function deleteApiKey(formData: FormData): Promise<ActionResult> {
 export async function createWebhook(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const parsed = webhookInputSchema.safeParse({
         url: formData.get("url")?.toString().trim() ?? "",
         events: formData.getAll("events").map(String),
@@ -77,7 +77,7 @@ export async function createWebhook(formData: FormData): Promise<ActionResult> {
 export async function deleteWebhook(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const id = formData.get("id")?.toString();
       if (!id) return { success: false, message: t("idRequired") };
       await db.delete(webhook).where(and(eq(webhook.id, id), eq(webhook.tenantId, tenantId)));
@@ -91,7 +91,7 @@ export async function deleteWebhook(formData: FormData): Promise<ActionResult> {
 export async function toggleWebhook(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId }) => {
-      const t = await actionMessages();
+      const t = await getTranslations("Actions");
       const id = formData.get("id")?.toString();
       if (!id) return { success: false, message: t("idRequired") };
       const [existing] = await db

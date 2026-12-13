@@ -88,11 +88,10 @@ export function NewListingDialog({ trigger }: { trigger?: ReactElement }) {
         const imageUrls = await Promise.all(images.map(({ file }) => uploadFile(file, "listing")));
         formData.set("images", JSON.stringify(imageUrls));
         const result = await createListing(formData);
-        if ("success" in result && result.success) {
+        if (result.success) {
           handleSuccess();
         } else {
-          const msg = "message" in result ? String(result.message) : t("createFailed");
-          setError(msg);
+          setError(result.message);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : t("createFailed"));

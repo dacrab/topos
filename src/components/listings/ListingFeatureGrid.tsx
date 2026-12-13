@@ -35,18 +35,22 @@ export function ListingFeatureGrid({
     );
   }
 
+  const items = [
+    { icon: Bed, value: features.beds, label: t("bedrooms") },
+    { icon: Bath, value: features.baths, label: t("bathrooms") },
+    {
+      icon: Maximize,
+      value: features.sqft != null ? `${features.sqft} m²` : null,
+      label: t("sqMeters"),
+    },
+    { icon: Calendar, value: features.yearBuilt, label: t("yearBuilt") },
+  ].filter((item) => item.value != null);
+
+  if (items.length === 0) return null;
+
   return (
     <div className="grid grid-cols-2 border-t-2 border-foreground/85 sm:grid-cols-4">
-      {[
-        { icon: Bed, value: features.beds ?? 0, label: t("bedrooms") },
-        { icon: Bath, value: features.baths ?? 0, label: t("bathrooms") },
-        {
-          icon: Maximize,
-          value: features.sqft ? `${features.sqft} m²` : "—",
-          label: t("sqMeters"),
-        },
-        { icon: Calendar, value: features.yearBuilt ?? "—", label: t("yearBuilt") },
-      ].map(({ icon: Icon, value, label }) => (
+      {items.map(({ icon: Icon, value, label }) => (
         <div
           key={label}
           className="border-b border-border py-5 pr-4 sm:border-l sm:border-b-0 sm:pl-5 sm:first:border-l-0 sm:first:pl-0"

@@ -14,9 +14,9 @@ import {
 import { DividerHeading } from "@/components/ui/page";
 import type { ListingSelect } from "@/db/schema";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { ListingFeatureGrid } from "./ListingFeatureGrid";
 import {
   AmenitiesGrid,
-  FeatureGrid,
   getAddress,
   getAmenities,
   getFeatures,
@@ -84,7 +84,7 @@ export function ListingDetailDialog({
             features.yearBuilt != null) && (
             <div className="space-y-3">
               <DividerHeading title={t("propertyDetails")} />
-              <FeatureGrid features={features} t={t} />
+              <ListingFeatureGrid features={features} t={t} />
             </div>
           )}
 
