@@ -1,8 +1,16 @@
 import { cn } from "@/lib/utils";
 
+export type BadgeVariant =
+  | "default"
+  | "primary"
+  | "success"
+  | "warning"
+  | "destructive"
+  | "outline";
+
 type BadgeProps = {
   children: React.ReactNode;
-  variant?: "default" | "primary" | "success" | "warning" | "destructive" | "outline";
+  variant?: BadgeVariant;
   className?: string;
 };
 

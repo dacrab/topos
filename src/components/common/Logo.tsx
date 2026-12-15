@@ -14,13 +14,19 @@ type LogoProps = {
  * Topos mark — a plot (square), a T (the plan), and an oxide-red survey point.
  * It reads as a land registry stamp rather than a generic location pin.
  */
+type MarkStyle = CSSProperties & {
+  "--mark-bg": string;
+  "--mark-fg": string;
+  "--mark-accent": string;
+};
+
 function Mark({ compact, inverted }: { compact: boolean; inverted: boolean }) {
   const size = compact ? 22 : 28;
-  const style = {
+  const style: MarkStyle = {
     "--mark-bg": inverted ? "var(--background)" : "var(--foreground)",
     "--mark-fg": inverted ? "var(--foreground)" : "var(--background)",
     "--mark-accent": "var(--accent)",
-  } as CSSProperties;
+  };
 
   return (
     <svg

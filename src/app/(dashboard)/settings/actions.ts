@@ -8,6 +8,7 @@ import { invitation, teamMember, tenant, user } from "@/db/schema";
 import { withTenant, withUser } from "@/lib/action-wrapper";
 import { appUrl } from "@/lib/config";
 import { db } from "@/lib/db";
+import { isConstraintViolation } from "@/lib/db-errors";
 import { sendEmail } from "@/lib/email";
 import { inviteEmailHtml } from "@/lib/email-templates";
 import { parseFormData } from "@/lib/form-parser";
@@ -59,6 +60,29 @@ export async function updateNotifications(formData: FormData): Promise<ActionRes
   });
 }
 
+async function insertPendingInvitation(
+  values: typeof invitation.$inferInsert,
+): Promise<typeof invitation.$inferSelect | "conflict"> {
+  try {
+    const [created] = await db.insert(invitation).values(values).returning();
+    return created ?? "conflict";
+  } catch (error) {
+    if (isConstraintViolation(error, "invitation_email_tenantId_pending_unique")) return "conflict";
+    throw error;
+  }
+}
+
+async function memberAlreadyExists(tenantId: string, email: string): Promise<boolean> {
+  const [existingUser] = await db.select().from(user).where(eq(user.email, email)).limit(1);
+  if (!existingUser) return false;
+  const [existingMember] = await db
+    .select({ id: teamMember.id })
+    .from(teamMember)
+    .where(and(eq(teamMember.userId, existingUser.id), eq(teamMember.tenantId, tenantId)))
+    .limit(1);
+  return existingMember !== undefined;
+}
+
 export async function inviteTeamMember(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ userId, tenantId, tenant }) => {
@@ -71,19 +95,8 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
       if (!parsed.success) return validationError(parsed.error);
       const data = parsed.data;
 
-      const [existingUser] = await db
-        .select()
-        .from(user)
-        .where(eq(user.email, data.email))
-        .limit(1);
-      if (existingUser) {
-        const [existingMember] = await db
-          .select()
-          .from(teamMember)
-          .where(and(eq(teamMember.userId, existingUser.id), eq(teamMember.tenantId, tenantId)))
-          .limit(1);
-        if (existingMember) return { success: false, message: t("alreadyTeamMember") };
-      }
+      if (await memberAlreadyExists(tenantId, data.email))
+        return { success: false, message: t("alreadyTeamMember") };
 
       const [existingInvite] = await db
         .select()
@@ -108,26 +121,21 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
 
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7);
-      const [created] = await db
-        .insert(invitation)
-        .values({
-          email: data.email,
-          tenantId,
-          role: data.role,
-          invitedBy: userId,
-          status: "pending",
-          expiresAt,
-        })
-        .returning();
-
-      if (created) {
-        const acceptUrl = `${appUrl()}/invite/${created.id}`;
-        await sendEmail({
-          to: created.email,
-          subject: `You've been invited to join ${tenant.name} on Topos`,
-          html: inviteEmailHtml(tenant.name, acceptUrl),
-        });
-      }
+      const created = await insertPendingInvitation({
+        email: data.email,
+        tenantId,
+        role: data.role,
+        invitedBy: userId,
+        status: "pending",
+        expiresAt,
+      });
+      if (created === "conflict") return { success: false, message: t("invitationPending") };
+      const acceptUrl = `${appUrl()}/invite/${created.id}`;
+      await sendEmail({
+        to: created.email,
+        subject: `You've been invited to join ${tenant.name} on Topos`,
+        html: inviteEmailHtml(tenant.name, acceptUrl),
+      });
 
       revalidatePath("/settings/team");
       return { success: true, message: t("invitationSent", { email: data.email }) };
@@ -253,6 +261,12 @@ function companyFormFields(formData: FormData): CompanyData {
   };
 }
 
+function companyConflictMessageKey(error: unknown): "subdomainTaken" | "customDomainTaken" | null {
+  if (isConstraintViolation(error, "tenant_slug_unique")) return "subdomainTaken";
+  if (isConstraintViolation(error, "tenant_customDomain_unique")) return "customDomainTaken";
+  return null;
+}
+
 export async function updateCompany(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId, tenant: currentTenant }) => {
@@ -263,16 +277,23 @@ export async function updateCompany(formData: FormData): Promise<ActionResult> {
 
       const currentBranding: TenantBranding = currentTenant.branding ?? {};
 
-      const [updated] = await db
-        .update(tenant)
-        .set({
-          ...(typeof data.name === "string" && { name: data.name }),
-          ...(typeof data.slug === "string" && { slug: data.slug }),
-          customDomain: data.customDomain || null,
-          branding: { ...currentBranding, ...companyBrandingPatch(data) },
-        })
-        .where(eq(tenant.id, tenantId))
-        .returning();
+      let updated: typeof tenant.$inferSelect | undefined;
+      try {
+        [updated] = await db
+          .update(tenant)
+          .set({
+            ...(typeof data.name === "string" && { name: data.name }),
+            ...(typeof data.slug === "string" && { slug: data.slug }),
+            customDomain: data.customDomain || null,
+            branding: { ...currentBranding, ...companyBrandingPatch(data) },
+          })
+          .where(eq(tenant.id, tenantId))
+          .returning();
+      } catch (error) {
+        const messageKey = companyConflictMessageKey(error);
+        if (messageKey) return { success: false, message: t(messageKey) };
+        throw error;
+      }
       if (!updated) return { success: false, message: t("tenantNotFound") };
       revalidatePath("/settings/company");
       return { success: true, message: t("companySaved") };

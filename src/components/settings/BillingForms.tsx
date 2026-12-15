@@ -2,11 +2,14 @@
 
 import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
 import type { Plan } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+
+const redirectResponseSchema = z.object({ url: z.string().nullable().optional() });
 
 function redirectToCheckout(planId: string) {
   return async () => {
@@ -15,16 +18,16 @@ function redirectToCheckout(planId: string) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ planId }),
     });
-    const data: { url?: string } = await res.json();
-    if (data.url) window.location.href = data.url;
+    const parsed = redirectResponseSchema.safeParse(await res.json());
+    if (parsed.success && parsed.data.url) window.location.href = parsed.data.url;
   };
 }
 
 function redirectToPortal() {
   return async () => {
     const res = await fetch("/api/billing/portal");
-    const data: { url?: string } = await res.json();
-    if (data.url) window.location.href = data.url;
+    const parsed = redirectResponseSchema.safeParse(await res.json());
+    if (parsed.success && parsed.data.url) window.location.href = parsed.data.url;
   };
 }
 

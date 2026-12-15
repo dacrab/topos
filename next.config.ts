@@ -16,16 +16,16 @@ const nextConfig: NextConfig = {
   },
 };
 
-const sentryBuildOptions = {
-  org: process.env["SENTRY_ORG"],
-  project: process.env["SENTRY_PROJECT"],
-  authToken: process.env["SENTRY_AUTH_TOKEN"],
+const sentryBuildOptions: SentryBuildOptions = {
+  ...(process.env["SENTRY_ORG"] && { org: process.env["SENTRY_ORG"] }),
+  ...(process.env["SENTRY_PROJECT"] && { project: process.env["SENTRY_PROJECT"] }),
+  ...(process.env["SENTRY_AUTH_TOKEN"] && { authToken: process.env["SENTRY_AUTH_TOKEN"] }),
   silent: !process.env["CI"],
   widenClientFileUpload: true,
   webpack: {
     treeshake: { removeDebugLogging: true },
     automaticVercelMonitors: true,
   },
-} as SentryBuildOptions;
+};
 
 export default withSentryConfig(withNextIntl(nextConfig), sentryBuildOptions);

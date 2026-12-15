@@ -6,7 +6,11 @@ export function parseFormData(formData: FormData): {
   getBool: (key: string) => boolean;
   getJson: <T>(key: string, fallback: T, schema: ZodType<T>) => T;
 } {
-  const get = (key: string) => formData.get(key)?.toString().trim() || null;
+  const get = (key: string) => {
+    const raw = formData.get(key);
+    if (typeof raw !== "string") return null;
+    return raw.trim() || null;
+  };
   const getNum = (key: string) => {
     const val = get(key);
     if (!val) return null;

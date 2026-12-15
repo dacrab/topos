@@ -7,9 +7,10 @@ import { z } from "zod";
 import { appointment, contact, listing, teamMember } from "@/db/schema";
 import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logAudit } from "@/lib/activity";
-import { APPOINTMENT_TYPES, RECURRENCE_OPTIONS } from "@/lib/config";
+import { APPOINTMENT_TYPES, RECURRENCE_OPTIONS, type Recurrence } from "@/lib/config";
 import { db } from "@/lib/db";
 import type { ActionResult } from "@/lib/types";
+import { isOneOf } from "@/lib/utils";
 import { validationError } from "@/lib/validation";
 import { dispatchWebhook } from "@/lib/webhook";
 
@@ -29,15 +30,15 @@ const appointmentSchema = z
   .refine((value) => value.endAt > value.startAt, {
     message: "End time must be after start time",
     path: ["endAt"],
+  })
+  .refine((value) => value.recurrenceEnd == null || value.recurrenceEnd > value.startAt, {
+    message: "Recurrence end must be after start time",
+    path: ["recurrenceEnd"],
   });
-
-type Recurrence = (typeof RECURRENCE_OPTIONS)[number];
-
-const RECURRENCE_VALUES = new Set<string>(RECURRENCE_OPTIONS);
 
 /** The column is plain text, so a stored value is narrowed before use. */
 function isRecurrence(value: string): value is Recurrence {
-  return RECURRENCE_VALUES.has(value);
+  return isOneOf(RECURRENCE_OPTIONS, value);
 }
 
 function addInterval(date: Date, recurrence: Recurrence): Date {
@@ -108,9 +109,7 @@ async function expandRecurringAppointments(tenantId: string, parentId: string) {
   return instances;
 }
 
-export async function createAppointment(
-  data: z.infer<typeof appointmentSchema>,
-): Promise<ActionResult> {
+export async function createAppointment(data: unknown): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
     const t = await getTranslations("Actions");
     const parsed = appointmentSchema.safeParse(data);

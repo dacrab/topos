@@ -3,7 +3,7 @@ import { ScrollText } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Pagination } from "@/components/pagination";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { EmptyState, SectionHeader, TableShell } from "@/components/ui/page";
 import { auditLog } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
@@ -18,11 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const PAGE_SIZE = 20;
 
-const ACTION_VARIANTS = {
+const ACTION_VARIANTS: Record<string, BadgeVariant> = {
   CREATE: "success",
   UPDATE: "primary",
   DELETE: "destructive",
-} as const;
+};
 
 export default async function AuditLogPage({
   searchParams,
@@ -73,11 +73,7 @@ export default async function AuditLogPage({
                 {entries.map((entry) => (
                   <tr key={entry.id} className="transition-colors hover:bg-muted/40">
                     <td className="cell-pad">
-                      <Badge
-                        variant={
-                          ACTION_VARIANTS[entry.action as keyof typeof ACTION_VARIANTS] ?? "default"
-                        }
-                      >
+                      <Badge variant={ACTION_VARIANTS[entry.action] ?? "default"}>
                         {t(labelKey(AUDIT_ACTION_LABELS, entry.action))}
                       </Badge>
                     </td>

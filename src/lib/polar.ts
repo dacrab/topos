@@ -14,6 +14,11 @@ function polarHeaders(): Record<string, string> {
   return _polarHeaders;
 }
 
+const polarErrorSchema = z.object({
+  detail: z.array(z.object({ msg: z.string() })).optional(),
+  error: z.string().optional(),
+});
+
 async function polarPost(path: string, body: Record<string, unknown>): Promise<unknown> {
   const res = await fetch(`${POLAR_BASE}${path}`, {
     method: "POST",
@@ -22,7 +27,8 @@ async function polarPost(path: string, body: Record<string, unknown>): Promise<u
   });
   const data: unknown = await res.json();
   if (!res.ok) {
-    const err = data as { detail?: { msg?: string }[]; error?: string };
+    const parsed = polarErrorSchema.safeParse(data);
+    const err = parsed.success ? parsed.data : {};
     throw new Error(err.detail?.[0]?.msg || err.error || "Polar API error");
   }
   return data;

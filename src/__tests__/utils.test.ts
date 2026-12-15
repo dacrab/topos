@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn, deriveDisplayName, getInitials } from "@/lib/utils";
+import { cn, deriveDisplayName, getInitials, isOneOf } from "@/lib/utils";
 
 describe("cn", () => {
   it("merges class names", () => {
@@ -20,6 +20,16 @@ describe("cn", () => {
 
   it("handles single argument", () => {
     expect(cn("px-2")).toBe("px-2");
+  });
+});
+
+describe("isOneOf", () => {
+  it("narrows known literal values and rejects missing ones", () => {
+    const allowed = ["a", "b"] as const;
+    expect(isOneOf(allowed, "a")).toBe(true);
+    expect(isOneOf(allowed, "c")).toBe(false);
+    expect(isOneOf(allowed, null)).toBe(false);
+    expect(isOneOf(allowed, undefined)).toBe(false);
   });
 });
 

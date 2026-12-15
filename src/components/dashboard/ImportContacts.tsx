@@ -3,8 +3,14 @@
 import { FileUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
+const importResultSchema = z.object({
+  imported: z.number().int().nonnegative(),
+  errors: z.array(z.string()),
+});
 
 export function ImportContacts() {
   const t = useTranslations("Contacts");
@@ -20,8 +26,8 @@ export function ImportContacts() {
       form.append("file", file);
       const res = await fetch("/api/import/contacts", { method: "POST", body: form });
       if (!res.ok) throw new Error(t("importFailed"));
-      const data: { imported: number; errors: string[] } = await res.json();
-      setResult(data);
+      const data: unknown = await res.json();
+      setResult(importResultSchema.parse(data));
     } catch {
       setResult({ imported: 0, errors: [t("importFailed")] });
     } finally {

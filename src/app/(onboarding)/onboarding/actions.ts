@@ -3,7 +3,6 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
-import type { z } from "zod";
 import { teamMember, tenant, user } from "@/db/schema";
 import { withUser } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
@@ -56,9 +55,7 @@ async function ensureTeamMember(userId: string, tenantId: string): Promise<void>
   }
 }
 
-export async function completeOnboarding(
-  data: z.infer<typeof onboardingSchema>,
-): Promise<ActionResult> {
+export async function completeOnboarding(data: unknown): Promise<ActionResult> {
   return withUser(async (userId) => {
     const t = await getTranslations("Actions");
     const parsed = onboardingSchema.safeParse(data);

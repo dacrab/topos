@@ -6,7 +6,7 @@ import { z } from "zod";
 import { contact, deal, listing, teamMember } from "@/db/schema";
 import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logActivity, logAudit } from "@/lib/activity";
-import { DEAL_STATUSES } from "@/lib/config";
+import { DEAL_STAGES, DEAL_STATUSES } from "@/lib/config";
 import { db } from "@/lib/db";
 import type { ActionResult } from "@/lib/types";
 import { validationError } from "@/lib/validation";
@@ -14,7 +14,7 @@ import { dispatchWebhook } from "@/lib/webhook";
 
 const dealSchema = z.object({
   name: z.string().min(1),
-  stage: z.string().min(1).max(60).default("new"),
+  stage: z.enum(DEAL_STAGES).default("new"),
   status: z.enum(DEAL_STATUSES).default("active"),
   price: z.number().nonnegative().optional(),
   commission: z.number().nonnegative().optional(),
@@ -23,7 +23,7 @@ const dealSchema = z.object({
   agentId: z.string().optional(),
 });
 
-export async function createDeal(data: z.input<typeof dealSchema>): Promise<ActionResult> {
+export async function createDeal(data: unknown): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
     const t = await getTranslations("Actions");
     const parsed = dealSchema.safeParse(data);

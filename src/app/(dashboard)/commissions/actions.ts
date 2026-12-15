@@ -18,9 +18,7 @@ const commissionSchema = z.object({
   type: z.enum(COMMISSION_TYPES),
 });
 
-export async function createCommission(
-  data: z.infer<typeof commissionSchema>,
-): Promise<ActionResult> {
+export async function createCommission(data: unknown): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
     const t = await getTranslations("Actions");
     const parsed = commissionSchema.safeParse(data);

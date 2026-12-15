@@ -5,13 +5,14 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ImportContacts } from "@/components/dashboard/ImportContacts";
 import { SearchFilters } from "@/components/dashboard/SearchFilters";
 import { Pagination } from "@/components/pagination";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { EmptyState, SectionHeader, TableShell } from "@/components/ui/page";
 import { contact } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
+import { CONTACT_TYPES, type ContactType } from "@/lib/config";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { getInitials } from "@/lib/utils";
+import { getInitials, isOneOf } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Contacts");
@@ -25,7 +26,7 @@ const TYPE_VARIANTS = {
   CLIENT: "success",
   VENDOR: "warning",
   OTHER: "default",
-} as const;
+} as const satisfies Record<ContactType, BadgeVariant>;
 
 export default async function ContactsPage({
   searchParams,
@@ -48,7 +49,7 @@ export default async function ContactsPage({
     );
     if (search) conditions.push(search);
   }
-  if (type) conditions.push(eq(contact.type, type));
+  if (isOneOf(CONTACT_TYPES, type)) conditions.push(eq(contact.type, type));
 
   const where = and(...conditions);
 
@@ -111,7 +112,7 @@ export default async function ContactsPage({
               </thead>
               <tbody className="divide-y divide-border">
                 {contacts.map((c) => {
-                  const variant = TYPE_VARIANTS[c.type as keyof typeof TYPE_VARIANTS] ?? "default";
+                  const variant = TYPE_VARIANTS[c.type] ?? "default";
                   return (
                     <tr key={c.id} className="group transition-colors hover:bg-muted/40">
                       <td className="cell-pad">

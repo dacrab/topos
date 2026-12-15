@@ -8,6 +8,7 @@
 
 import type { ZodType } from "zod";
 import { appUrlSchema, rootDomainSchema, supportEmailSchema } from "./env";
+import { isOneOf } from "./utils";
 
 export const APP_CONFIG = {
   name: "Topos",
@@ -69,15 +70,17 @@ export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 // Single source of truth for status, role, and type values.
 
 export const LISTING_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 export const CONTACT_TYPES = ["LEAD", "CLIENT", "VENDOR", "OTHER"] as const;
+export type ContactType = (typeof CONTACT_TYPES)[number];
 
 export const TEAM_ROLES = ["owner", "admin", "agent", "viewer"] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 export const ADMIN_ROLES: TeamRole[] = ["owner", "admin"];
 
 export function isTeamRole(role: string | undefined): role is TeamRole {
-  return role !== undefined && (TEAM_ROLES as readonly string[]).includes(role);
+  return isOneOf(TEAM_ROLES, role);
 }
 
 export const PROPERTY_TYPES = [
@@ -114,10 +117,15 @@ export const DEAL_STAGES = [
   "closed_won",
   "closed_lost",
 ] as const;
+export type DealStage = (typeof DEAL_STAGES)[number];
 
 export const DEAL_STATUSES = ["active", "completed", "cancelled"] as const;
+export type DealStatus = (typeof DEAL_STATUSES)[number];
 
 export const COMMISSION_TYPES = ["listing_side", "buying_side", "referral", "bonus"] as const;
+export type CommissionType = (typeof COMMISSION_TYPES)[number];
+
+export type CommissionStatus = "pending" | "paid" | "cancelled";
 
 export const DOCUMENT_TYPES = [
   "contract",
@@ -126,10 +134,15 @@ export const DOCUMENT_TYPES = [
   "appraisal",
   "other",
 ] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
 export const APPOINTMENT_TYPES = ["viewing", "meeting", "inspection", "open_house"] as const;
+export type AppointmentType = (typeof APPOINTMENT_TYPES)[number];
 
 export const RECURRENCE_OPTIONS = ["daily", "weekly", "biweekly", "monthly"] as const;
+export type Recurrence = (typeof RECURRENCE_OPTIONS)[number];
+
+export type TenantPlan = "free" | "pro" | "enterprise";
 
 // ── Limits ─────────────────────────────────────────────────────────────────
 

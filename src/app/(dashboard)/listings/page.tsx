@@ -8,14 +8,16 @@ import { ListingDetailDialog } from "@/components/listings/ListingDetailDialog";
 import { NewListingDialog } from "@/components/listings/NewListingDialog";
 import { getAddress, getFeatures } from "@/components/listings/shared";
 import { Pagination } from "@/components/pagination";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { EmptyState, SectionHeader } from "@/components/ui/page";
 import type { ListingSelect } from "@/db/schema";
 import { listing } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
+import { LISTING_STATUSES, type ListingStatus } from "@/lib/config";
 import { db } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
 import { LISTING_STATUS_LABELS, labelKey } from "@/lib/labels";
+import { isOneOf } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Listings");
@@ -28,7 +30,7 @@ const STATUS_VARIANTS = {
   PUBLISHED: "success",
   DRAFT: "warning",
   ARCHIVED: "default",
-} as const;
+} as const satisfies Record<ListingStatus, BadgeVariant>;
 
 function ListingCard({
   item,
@@ -43,21 +45,13 @@ function ListingCard({
   const address = getAddress(item);
   const image = item.images?.[0];
   const location = [address.area, address.city].filter(Boolean).join(", ");
-  const status = item.status as keyof typeof STATUS_VARIANTS;
-  const facts = [
-    features.beds != null && {
-      icon: Bed,
-      value: `${features.beds} ${t("bedsShort")}`,
-    },
-    features.baths != null && {
-      icon: Bath,
-      value: `${features.baths} ${t("bathsShort")}`,
-    },
-    features.sqft != null && {
-      icon: Maximize,
-      value: `${features.sqft} m²`,
-    },
-  ].filter(Boolean) as { icon: typeof Bed; value: string }[];
+  const status = item.status;
+  const facts: { icon: typeof Bed; value: string }[] = [];
+  if (features.beds != null) facts.push({ icon: Bed, value: `${features.beds} ${t("bedsShort")}` });
+  if (features.baths != null) {
+    facts.push({ icon: Bath, value: `${features.baths} ${t("bathsShort")}` });
+  }
+  if (features.sqft != null) facts.push({ icon: Maximize, value: `${features.sqft} m²` });
 
   return (
     <article className="group flex flex-col">
@@ -144,10 +138,14 @@ export default async function ListingsPage({
 
   const conditions = [eq(listing.tenantId, tenantId)];
   if (q) conditions.push(ilike(listing.title, `%${q}%`));
-  if (status) conditions.push(eq(listing.status, status));
+  if (isOneOf(LISTING_STATUSES, status)) conditions.push(eq(listing.status, status));
   if (type) conditions.push(sql`${listing.features}->>'listingType' = ${type}`);
-  if (minPrice) conditions.push(gte(listing.price, Number(minPrice)));
-  if (maxPrice) conditions.push(lte(listing.price, Number(maxPrice)));
+  const minPriceValue = Number(minPrice);
+  const maxPriceValue = Number(maxPrice);
+  if (minPrice && Number.isFinite(minPriceValue))
+    conditions.push(gte(listing.price, minPriceValue));
+  if (maxPrice && Number.isFinite(maxPriceValue))
+    conditions.push(lte(listing.price, maxPriceValue));
 
   const [listings, [totalRow]] = await Promise.all([
     db

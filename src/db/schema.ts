@@ -13,6 +13,19 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
+  AppointmentType,
+  CommissionStatus,
+  CommissionType,
+  ContactType,
+  DealStage,
+  DealStatus,
+  DocumentType,
+  ListingStatus,
+  Recurrence,
+  TeamRole,
+  TenantPlan,
+} from "@/lib/config";
+import type {
   ListingAddress,
   ListingFeatures,
   NotificationSettings,
@@ -38,25 +51,32 @@ export const user = pgTable(
 
 // Application Tables
 
-export const tenant = pgTable("tenant", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => crypto.randomUUID()),
-  name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  customDomain: text("customDomain").unique(),
-  logoUrl: text("logoUrl"),
-  branding: json("branding").$type<TenantBranding>(),
-  onboardingCompleted: boolean("onboardingCompleted").default(false).notNull(),
-  plan: text("plan").default("free").notNull(),
-  status: text("status").default("active").notNull(),
-  polarSubscriptionId: text("polarSubscriptionId"),
-  polarCustomerId: text("polarCustomerId"),
-  currentPeriodEnd: timestamp("currentPeriodEnd"),
-  pipelineStages: json("pipelineStages").$type<{ name: string; order: number }[]>(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const tenant = pgTable(
+  "tenant",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    customDomain: text("customDomain").unique(),
+    logoUrl: text("logoUrl"),
+    branding: json("branding").$type<TenantBranding>(),
+    onboardingCompleted: boolean("onboardingCompleted").default(false).notNull(),
+    plan: text("plan").$type<TenantPlan>().default("free").notNull(),
+    status: text("status").default("active").notNull(),
+    polarSubscriptionId: text("polarSubscriptionId"),
+    polarCustomerId: text("polarCustomerId"),
+    currentPeriodEnd: timestamp("currentPeriodEnd"),
+    pipelineStages: json("pipelineStages").$type<{ name: string; order: number }[]>(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  (table) => ({
+    planCheck: check("chk_tenant_plan", sql`${table.plan} in ('free', 'pro', 'enterprise')`),
+    slugCheck: check("chk_tenant_slug_not_blank", sql`length(btrim(${table.slug})) > 0`),
+  }),
+);
 
 export const teamMember = pgTable(
   "teamMember",
@@ -70,7 +90,7 @@ export const teamMember = pgTable(
     tenantId: text("tenantId")
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
-    role: text("role").default("agent").notNull(),
+    role: text("role").$type<TeamRole>().default("agent").notNull(),
     title: text("title"),
     phone: text("phone"),
     bio: text("bio"),
@@ -101,7 +121,7 @@ export const listing = pgTable(
     title: text("title").notNull(),
     description: text("description"),
     price: doublePrecision("price").notNull(),
-    status: text("status").default("DRAFT").notNull(),
+    status: text("status").$type<ListingStatus>().default("DRAFT").notNull(),
     images: text("images").array(),
     address: json("address").$type<ListingAddress>(),
     features: json("features").$type<ListingFeatures>(),
@@ -114,6 +134,7 @@ export const listing = pgTable(
   },
   (table) => ({
     tenantStatusIdx: index("listing_status_idx").on(table.tenantId, table.status),
+    tenantCreatedIdx: index("listing_tenant_created_idx").on(table.tenantId, table.createdAt),
     agentIdIdx: index("listing_agentid_idx").on(table.agentId),
     tenantIdIdUnique: uniqueIndex("listing_tenant_id_unique").on(table.tenantId, table.id),
     // ON DELETE SET NULL (agentId) is written in the migration SQL: drizzle
@@ -141,7 +162,7 @@ export const contact = pgTable(
     lastName: text("lastName"),
     email: text("email"),
     phone: text("phone"),
-    type: text("type").default("LEAD").notNull(),
+    type: text("type").$type<ContactType>().default("LEAD").notNull(),
     source: text("source"),
     notes: text("notes"),
     assignedAgentId: text("assignedAgentId"),
@@ -153,6 +174,7 @@ export const contact = pgTable(
   },
   (table) => ({
     tenantTypeIdx: index("contact_type_idx").on(table.tenantId, table.type),
+    tenantCreatedIdx: index("contact_tenant_created_idx").on(table.tenantId, table.createdAt),
     assignedAgentIdIdx: index("contact_assignedagentid_idx").on(table.assignedAgentId),
     tenantIdIdUnique: uniqueIndex("contact_tenant_id_unique").on(table.tenantId, table.id),
     agentTenantFk: foreignKey({
@@ -209,8 +231,8 @@ export const deal = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
-    stage: text("stage").default("new").notNull(),
-    status: text("status").default("active").notNull(),
+    stage: text("stage").$type<DealStage>().default("new").notNull(),
+    status: text("status").$type<DealStatus>().default("active").notNull(),
     price: doublePrecision("price"),
     commission: doublePrecision("commission"),
     closedAt: timestamp("closedAt"),
@@ -248,6 +270,10 @@ export const deal = pgTable(
       "chk_deal_price_non_negative",
       sql`${table.price} is null or ${table.price} >= 0`,
     ),
+    commissionCheck: check(
+      "chk_deal_commission_non_negative",
+      sql`${table.commission} is null or ${table.commission} >= 0`,
+    ),
     stageCheck: check(
       "chk_deal_stage",
       sql`${table.stage} in ('new', 'contacted', 'viewing', 'offer', 'negotiation', 'closed_won', 'closed_lost')`,
@@ -268,8 +294,8 @@ export const commission = pgTable(
     dealId: text("dealId").notNull(),
     agentId: text("agentId").notNull(),
     amount: doublePrecision("amount"),
-    type: text("type").notNull(),
-    status: text("status").default("pending").notNull(),
+    type: text("type").$type<CommissionType>().notNull(),
+    status: text("status").$type<CommissionStatus>().default("pending").notNull(),
     paidAt: timestamp("paidAt"),
     tenantId: text("tenantId")
       .notNull()
@@ -278,6 +304,7 @@ export const commission = pgTable(
   },
   (table) => ({
     tenantStatusIdx: index("commission_status_idx").on(table.tenantId, table.status),
+    tenantCreatedIdx: index("commission_tenant_created_idx").on(table.tenantId, table.createdAt),
     dealIdIdx: index("commission_dealid_idx").on(table.dealId),
     agentIdIdx: index("commission_agentid_idx").on(table.agentId),
     dealTenantFk: foreignKey({
@@ -313,7 +340,7 @@ export const document = pgTable(
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
     url: text("url").notNull(),
-    type: text("type").notNull(),
+    type: text("type").$type<DocumentType>().notNull(),
     size: doublePrecision("size"),
     dealId: text("dealId"),
     listingId: text("listingId"),
@@ -328,6 +355,7 @@ export const document = pgTable(
   },
   (table) => ({
     tenantIdIdx: index("document_tenant_idx").on(table.tenantId),
+    tenantCreatedIdx: index("document_tenant_created_idx").on(table.tenantId, table.createdAt),
     dealIdIdx: index("document_dealid_idx").on(table.dealId),
     listingIdIdx: index("document_listingid_idx").on(table.listingId),
     contactIdIdx: index("document_contactid_idx").on(table.contactId),
@@ -361,11 +389,11 @@ export const appointment = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     title: text("title").notNull(),
-    type: text("type").notNull(),
+    type: text("type").$type<AppointmentType>().notNull(),
     startAt: timestamp("startAt").notNull(),
     endAt: timestamp("endAt").notNull(),
     notes: text("notes"),
-    recurrence: text("recurrence"),
+    recurrence: text("recurrence").$type<Recurrence>(),
     recurrenceEnd: timestamp("recurrenceEnd"),
     parentId: text("parentId"),
     listingId: text("listingId"),
@@ -411,6 +439,14 @@ export const appointment = pgTable(
       "chk_appointment_type",
       sql`${table.type} in ('viewing', 'meeting', 'inspection', 'open_house')`,
     ),
+    recurrenceCheck: check(
+      "chk_appointment_recurrence",
+      sql`${table.recurrence} is null or ${table.recurrence} in ('daily', 'weekly', 'biweekly', 'monthly')`,
+    ),
+    recurrenceEndCheck: check(
+      "chk_appointment_recurrence_end",
+      sql`${table.recurrenceEnd} is null or ${table.recurrenceEnd} > ${table.startAt}`,
+    ),
   }),
 );
 
@@ -434,6 +470,10 @@ export const auditLog = pgTable(
     tenantCreatedIdx: index("auditlog_tenantid_createdat_idx").on(table.tenantId, table.createdAt),
     entityIdx: index("auditlog_entity_idx").on(table.entity, table.entityId),
     userIdIdx: index("auditlog_userid_idx").on(table.userId),
+    actionCheck: check(
+      "chk_audit_log_action",
+      sql`${table.action} in ('CREATE', 'UPDATE', 'DELETE')`,
+    ),
   }),
 );
 
@@ -487,9 +527,12 @@ export const invitation = pgTable(
     tenantId: text("tenantId")
       .notNull()
       .references(() => tenant.id, { onDelete: "cascade" }),
-    role: text("role").default("agent").notNull(),
+    role: text("role").$type<TeamRole>().default("agent").notNull(),
     invitedBy: text("invitedBy").references(() => user.id, { onDelete: "set null" }),
-    status: text("status").default("pending").notNull(),
+    status: text("status")
+      .$type<"pending" | "accepted" | "canceled">()
+      .default("pending")
+      .notNull(),
     expiresAt: timestamp("expiresAt").notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
@@ -499,9 +542,16 @@ export const invitation = pgTable(
     pendingEmailUnique: uniqueIndex("invitation_email_tenantId_pending_unique")
       .on(table.email, table.tenantId)
       .where(sql`${table.status} = 'pending'`),
+    pendingTenantIdx: index("invitation_tenant_pending_idx")
+      .on(table.tenantId, table.expiresAt)
+      .where(sql`${table.status} = 'pending'`),
     roleCheck: check(
       "chk_invitation_role",
       sql`${table.role} in ('owner', 'admin', 'agent', 'viewer')`,
+    ),
+    statusCheck: check(
+      "chk_invitation_status",
+      sql`${table.status} in ('pending', 'accepted', 'canceled')`,
     ),
   }),
 );
@@ -512,11 +562,17 @@ export const invitation = pgTable(
  * Fixed-window counters shared across serverless instances. Rows are keyed by
  * limiter scope (e.g. `inquiry:<ip>`) and swept opportunistically.
  */
-export const rateLimit = pgTable("rateLimit", {
-  key: text("key").primaryKey(),
-  count: integer("count").default(0).notNull(),
-  resetAt: timestamp("resetAt", { withTimezone: true }).notNull(),
-});
+export const rateLimit = pgTable(
+  "rateLimit",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").default(0).notNull(),
+    resetAt: timestamp("resetAt", { withTimezone: true }).notNull(),
+  },
+  (table) => ({
+    resetAtIdx: index("rateLimit_resetat_idx").on(table.resetAt),
+  }),
+);
 
 // Only relations actually loaded via `db.query…with` (dashboard activity feed).
 export const activityRelations = relations(activity, ({ one }) => ({

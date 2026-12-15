@@ -103,6 +103,7 @@
     "webhookEnabled": "Webhook enabled",
     "pipelineSaved": "Pipeline saved",
     "subdomainTaken": "This subdomain is already taken",
+    "customDomainTaken": "This domain is already in use",
     "onboardingCompleted": "Onboarding completed",
     "entityListing": "Listing",
     "entityDeal": "Deal",

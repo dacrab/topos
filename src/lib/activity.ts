@@ -3,13 +3,14 @@ import { and, eq } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { activity, auditLog } from "@/db/schema";
 import { db } from "./db";
+import { isOneOf } from "./utils";
 
 const ACTIVITY_TYPES = ["LISTING_CREATED", "INQUIRY", "DEAL_CREATED", "DOCUMENT_ADDED"] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 /** The `type` column is plain text, so a stored value is narrowed before use. */
 function isActivityType(value: string): value is ActivityType {
-  return (ACTIVITY_TYPES as readonly string[]).includes(value);
+  return isOneOf(ACTIVITY_TYPES, value);
 }
 
 /** Looks up an activity in a map keyed by ActivityType, or undefined for an unknown type. */

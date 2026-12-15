@@ -1,6 +1,9 @@
 import { parse } from "csv-parse/sync";
+import { z } from "zod";
 
 export type CsvRecord = Record<string, string | undefined>;
+
+const csvRecordsSchema = z.array(z.record(z.string(), z.string().optional()));
 
 /**
  * Parses a contact CSV into records keyed by normalized headers.
@@ -9,7 +12,7 @@ export type CsvRecord = Record<string, string | undefined>;
  * inside quoted fields — cases a line-by-line parser cannot represent.
  */
 export function parseContactsCsv(text: string): CsvRecord[] {
-  return parse(text, {
+  const parsed: unknown = parse(text, {
     bom: true,
     columns: (header: string[]) =>
       header.map((name) =>
@@ -21,5 +24,6 @@ export function parseContactsCsv(text: string): CsvRecord[] {
     skip_empty_lines: true,
     trim: true,
     relax_column_count: true,
-  }) as CsvRecord[];
+  });
+  return csvRecordsSchema.parse(parsed);
 }

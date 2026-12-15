@@ -43,11 +43,14 @@ export async function acceptInvitation(invitationId: string): Promise<ActionResu
     const hit = await checkPlanLimit(inv.tenantId, "teamMembers");
     if (hit) return { success: false, message: await planLimitMessage(hit) };
 
-    await db.insert(teamMember).values({
-      userId,
-      tenantId: inv.tenantId,
-      role: inv.role,
-    });
+    await db
+      .insert(teamMember)
+      .values({
+        userId,
+        tenantId: inv.tenantId,
+        role: inv.role,
+      })
+      .onConflictDoNothing({ target: [teamMember.userId, teamMember.tenantId] });
     await db
       .update(user)
       .set({ tenantId: inv.tenantId })

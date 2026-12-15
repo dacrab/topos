@@ -1,5 +1,13 @@
 import { type ClassNameValue, twMerge } from "tailwind-merge";
 
+/** Narrows a string from an untrusted source to one of a known literal set. */
+export function isOneOf<T extends string>(
+  values: readonly T[],
+  value: string | null | undefined,
+): value is T {
+  return value != null && values.some((item) => item === value);
+}
+
 export function cn(...inputs: ClassNameValue[]) {
   return twMerge(inputs);
 }

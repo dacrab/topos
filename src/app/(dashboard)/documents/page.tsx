@@ -11,10 +11,11 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DocumentPreview } from "@/components/dashboard/DocumentPreview";
 import { UploadDocumentForm } from "@/components/dashboard/UploadDocumentForm";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { EmptyState, SectionHeader, TableShell } from "@/components/ui/page";
 import { document } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
+import type { DocumentType } from "@/lib/config";
 import { db } from "@/lib/db";
 import { type FileKind, fileKind, formatFileSize } from "@/lib/files";
 import { formatDate } from "@/lib/format";
@@ -40,7 +41,7 @@ const TYPE_VARIANTS = {
   inspection: "success",
   appraisal: "outline",
   other: "default",
-} as const;
+} as const satisfies Record<DocumentType, BadgeVariant>;
 
 export default async function DocumentsPage() {
   const t = await getTranslations("Documents");
@@ -82,8 +83,7 @@ export default async function DocumentsPage() {
               {documents.map((doc) => {
                 const kind = fileKind(doc.url);
                 const Icon = FILE_ICONS[kind];
-                const typeVariant =
-                  TYPE_VARIANTS[doc.type as keyof typeof TYPE_VARIANTS] ?? "default";
+                const typeVariant = TYPE_VARIANTS[doc.type] ?? "default";
                 return (
                   <tr key={doc.id} className="group transition-colors hover:bg-muted/40">
                     <td className="cell-pad">

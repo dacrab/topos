@@ -9,6 +9,7 @@ import { InlineForm } from "@/components/ui/inline-form";
 import { Input } from "@/components/ui/input";
 import { COMMISSION_TYPES } from "@/lib/config";
 import { COMMISSION_TYPE_LABELS, labelKey } from "@/lib/labels";
+import { isOneOf } from "@/lib/utils";
 
 type Option = { value: string; label: string };
 
@@ -16,12 +17,12 @@ export function NewCommissionForm({ deals, agents }: { deals: Option[]; agents: 
   const t = useTranslations("Commissions");
 
   async function handleSubmit(formData: FormData) {
+    const type = formData.get("type")?.toString();
     const data = {
       dealId: formData.get("dealId")?.toString() ?? "",
       agentId: formData.get("agentId")?.toString() ?? "",
       amount: Number(formData.get("amount")) || 0,
-      type: (formData.get("type")?.toString() ??
-        "listing_side") as (typeof COMMISSION_TYPES)[number],
+      type: isOneOf(COMMISSION_TYPES, type) ? type : "listing_side",
     };
     const result = await createCommission(data);
     toast[result.success ? "success" : "error"](result.message);

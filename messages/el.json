@@ -103,6 +103,7 @@
     "webhookEnabled": "Το webhook ενεργοποιήθηκε",
     "pipelineSaved": "Το pipeline αποθηκεύτηκε",
     "subdomainTaken": "Αυτό το subdomain χρησιμοποιείται ήδη",
+    "customDomainTaken": "Αυτό το domain χρησιμοποιείται ήδη",
     "onboardingCompleted": "Η εισαγωγή ολοκληρώθηκε",
     "entityListing": "Η καταχώριση",
     "entityDeal": "Η συμφωνία",

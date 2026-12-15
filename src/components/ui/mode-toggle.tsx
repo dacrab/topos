@@ -4,6 +4,7 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { isOneOf } from "@/lib/utils";
 
 const THEME_ORDER = ["light", "dark", "system"] as const;
 
@@ -26,7 +27,7 @@ export function ThemeControls({ className }: { className?: string }) {
   useEffect(() => setMounted(true), []);
 
   const next = () => {
-    const current = (theme ?? "system") as (typeof THEME_ORDER)[number];
+    const current = isOneOf(THEME_ORDER, theme) ? theme : "system";
     const idx = THEME_ORDER.indexOf(current);
     const nextTheme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
     if (nextTheme) setTheme(nextTheme);

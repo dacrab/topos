@@ -9,20 +9,21 @@ import { InlineForm } from "@/components/ui/inline-form";
 import { Input } from "@/components/ui/input";
 import { APPOINTMENT_TYPES, RECURRENCE_OPTIONS } from "@/lib/config";
 import { APPOINTMENT_TYPE_LABELS, labelKey, RECURRENCE_LABELS } from "@/lib/labels";
+import { isOneOf } from "@/lib/utils";
 
 export function NewAppointmentForm() {
   const t = useTranslations("Appointments");
 
   async function handleSubmit(formData: FormData) {
+    const type = formData.get("type")?.toString();
+    const recurrence = formData.get("recurrence")?.toString() || null;
     const data = {
       title: formData.get("title")?.toString() ?? "",
-      type: (formData.get("type")?.toString() ?? "viewing") as (typeof APPOINTMENT_TYPES)[number],
+      type: isOneOf(APPOINTMENT_TYPES, type) ? type : "viewing",
       startAt: new Date(formData.get("startAt")?.toString() ?? ""),
       endAt: new Date(formData.get("endAt")?.toString() ?? ""),
       notes: formData.get("notes")?.toString() || null,
-      recurrence: (formData.get("recurrence")?.toString() || null) as
-        | (typeof RECURRENCE_OPTIONS)[number]
-        | null,
+      recurrence: isOneOf(RECURRENCE_OPTIONS, recurrence) ? recurrence : null,
     };
     const result = await createAppointment(data);
     toast[result.success ? "success" : "error"](result.message);
