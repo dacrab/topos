@@ -7,11 +7,6 @@ type SitePlanProps = {
   className?: string;
 };
 
-/**
- * A cadastral plate: survey grid, parcel boundary, the T footprint from the
- * mark, and one oxide-red survey point. It is the brand's idea of a place —
- * a site on paper — rather than a generic illustration.
- */
 export function SitePlan({ caption, className }: SitePlanProps) {
   const grid = Array.from({ length: 7 }, (_, i) => (i + 1) * 50);
 

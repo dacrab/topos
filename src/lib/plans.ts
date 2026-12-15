@@ -1,13 +1,12 @@
 import { count, eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { listing, teamMember, tenant } from "@/db/schema";
+import type { TenantPlan } from "./config";
 import { db } from "./db";
 import { polarProductsEnv } from "./env";
 
-type PlanId = "free" | "pro" | "enterprise";
-
 export type Plan = {
-  id: PlanId;
+  id: TenantPlan;
   nameKey: string;
   price: number;
   descriptionKey: string;
@@ -33,11 +32,7 @@ const FREE_PLAN: Plan = {
   limits: { listings: 5, teamMembers: 1 },
 };
 
-/**
- * Single plan catalog used everywhere: marketing pages, billing settings, and
- * limit enforcement. Translation keys live in the `Billing` namespace.
- * A limit of `-1` means unlimited.
- */
+// A limit of -1 means unlimited.
 export const PLANS: readonly Plan[] = [
   FREE_PLAN,
   {
@@ -79,20 +74,15 @@ export function getPlan(id: string | null | undefined): Plan {
   return PLANS.find((plan) => plan.id === id) ?? FREE_PLAN;
 }
 
-export type PlanResource = "listings" | "teamMembers";
+type PlanResource = "listings" | "teamMembers";
 
 export type PlanLimitHit = {
-  planId: PlanId;
+  planId: TenantPlan;
   planNameKey: string;
   limit: number;
   resource: PlanResource;
 };
 
-/**
- * Returns limit details when the tenant is over its plan quota, or null when
- * within limits. `extraCount` adds reserved seats (e.g. pending invitations)
- * to the usage count.
- */
 export async function checkPlanLimit(
   tenantId: string,
   resource: PlanResource,
@@ -113,7 +103,6 @@ export async function checkPlanLimit(
   return { planId: plan.id, planNameKey: plan.nameKey, limit, resource };
 }
 
-/** Translates a plan-limit result into a user-facing message. */
 export async function planLimitMessage(hit: PlanLimitHit): Promise<string> {
   const t = await getTranslations("Billing");
   return t(hit.resource === "listings" ? "listingLimit" : "memberLimit", {

@@ -1,11 +1,3 @@
-/**
- * Maps stored enum values to their translation keys.
- *
- * Database values are stable snake_case/camelCase identifiers; the labels
- * shown to people live in the locale files. Keeping the mapping here avoids
- * scattering `.replace(/_/g, " ")` calls through the UI.
- */
-
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   CREATE: "create",
   UPDATE: "update",

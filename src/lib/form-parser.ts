@@ -8,8 +8,7 @@ export function parseFormData(formData: FormData): {
 } {
   const get = (key: string) => {
     const raw = formData.get(key);
-    if (typeof raw !== "string") return null;
-    return raw.trim() || null;
+    return typeof raw === "string" ? raw.trim() || null : null;
   };
   const getNum = (key: string) => {
     const val = get(key);

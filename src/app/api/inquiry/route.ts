@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { contact, listing, teamMember, user } from "@/db/schema";
-import { type ActivityType, logActivity, logAudit } from "@/lib/activity";
+import { logActivity, logAudit } from "@/lib/activity";
 import { appUrl, rootDomainWithoutPort } from "@/lib/config";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
@@ -32,34 +32,17 @@ function clientIp(request: Request): string {
   );
 }
 
-function sameOrigin(a: string, b: string): boolean {
-  try {
-    return new URL(a).host === new URL(b).host;
-  } catch {
-    return false;
-  }
-}
-
 function checkOrigin(request: Request): boolean {
   const origin = request.headers.get("origin") || request.headers.get("referer") || "";
   if (!origin) return true;
-  if (sameOrigin(origin, appUrl())) return true;
   try {
+    const url = new URL(origin);
+    if (url.host === new URL(appUrl()).host) return true;
     const rootDomain = rootDomainWithoutPort().toLowerCase();
-    const { hostname } = new URL(origin);
-    return hostname === rootDomain || hostname.endsWith(`.${rootDomain}`);
+    return url.hostname === rootDomain || url.hostname.endsWith(`.${rootDomain}`);
   } catch {
     return false;
   }
-}
-
-async function resolveListing(tenantId: string, listingId: string) {
-  const [row] = await db
-    .select()
-    .from(listing)
-    .where(and(eq(listing.id, listingId), eq(listing.tenantId, tenantId)))
-    .limit(1);
-  return row ?? null;
 }
 
 type InquiryPayload = z.infer<typeof inquirySchema>;
@@ -131,14 +114,18 @@ export async function POST(request: Request) {
   const tenant = await getTenant(parsed.data.subdomain);
   if (!tenant) return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
 
-  const listingData = await resolveListing(tenant.id, parsed.data.listingId);
+  const [listingData] = await db
+    .select()
+    .from(listing)
+    .where(and(eq(listing.id, parsed.data.listingId), eq(listing.tenantId, tenant.id)))
+    .limit(1);
   if (!listingData) return NextResponse.json({ error: "Listing not found" }, { status: 404 });
 
   const newContact = await createInquiryContact(tenant.id, parsed.data);
 
   await logActivity({
     tenantId: tenant.id,
-    type: "INQUIRY" satisfies ActivityType,
+    type: "INQUIRY",
     title: `New inquiry on ${listingData.title}`,
     description: parsed.data.message || null,
     listingId: parsed.data.listingId,
@@ -155,8 +142,7 @@ export async function POST(request: Request) {
     source: "website",
   });
 
-  // The contact is already recorded; an alert-delivery failure must not turn
-  // the inquiry into a 500 (the sender would retry and duplicate the contact).
+  // The contact is already recorded; an alert failure must not cause a retry and duplicate it.
   try {
     await notifyAgent(listingData, parsed.data.name, parsed.data.email);
   } catch (err) {

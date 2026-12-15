@@ -4,21 +4,10 @@ import { rateLimit } from "@/db/schema";
 import { INQUIRY_RATE_LIMIT, INQUIRY_RATE_WINDOW } from "./config";
 import { db } from "./db";
 
-export interface RateLimitStore {
-  /** Records one hit and returns true when the request is within the limit. */
-  hit(key: string): Promise<boolean>;
-}
-
 const SWEEP_EVERY = 100;
 
-/**
- * Fixed-window store backed by Postgres, so the count is shared by every
- * serverless instance instead of resetting per process.
- *
- * The upsert is a single atomic statement: concurrent requests for the same key
- * serialize on the row and each gets the post-increment count back.
- */
-export class DatabaseRateLimitStore implements RateLimitStore {
+// Atomic upsert shares the fixed-window count across serverless instances.
+export class DatabaseRateLimitStore {
   private hits = 0;
   private warned = false;
 
@@ -49,7 +38,7 @@ export class DatabaseRateLimitStore implements RateLimitStore {
       return (row?.count ?? 1) <= this.limit;
     } catch (error) {
       this.warnOnce(error);
-      // Fail open: a database hiccup must not block genuine inquiries.
+      // Fail open so a database hiccup never blocks genuine inquiries.
       return true;
     }
   }
@@ -60,16 +49,15 @@ export class DatabaseRateLimitStore implements RateLimitStore {
     Sentry.captureException(error, { extra: { scope: "rate-limit" } });
   }
 
-  /** Best-effort cleanup of expired windows; never blocks a request. */
   private async sweep(now: Date) {
     try {
       await db.delete(rateLimit).where(lt(rateLimit.resetAt, now));
     } catch {
-      // A later request will retry the sweep.
+      // Best-effort; a later request retries.
     }
   }
 }
 
-export function createInquiryRateLimiter(): RateLimitStore {
+export function createInquiryRateLimiter(): DatabaseRateLimitStore {
   return new DatabaseRateLimitStore(INQUIRY_RATE_LIMIT, INQUIRY_RATE_WINDOW);
 }

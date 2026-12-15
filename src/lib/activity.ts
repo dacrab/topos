@@ -8,18 +8,16 @@ import { isOneOf } from "./utils";
 const ACTIVITY_TYPES = ["LISTING_CREATED", "INQUIRY", "DEAL_CREATED", "DOCUMENT_ADDED"] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
-/** The `type` column is plain text, so a stored value is narrowed before use. */
 function isActivityType(value: string): value is ActivityType {
   return isOneOf(ACTIVITY_TYPES, value);
 }
 
-/** Looks up an activity in a map keyed by ActivityType, or undefined for an unknown type. */
 export function activityValue<T>(type: string, map: Record<ActivityType, T>): T | undefined {
   return isActivityType(type) ? map[type] : undefined;
 }
 
 const AUDIT_ACTIONS = ["CREATE", "UPDATE", "DELETE"] as const;
-export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export async function logActivity(input: {
   tenantId: string;
@@ -63,34 +61,21 @@ export async function logAudit(input: {
   }
 }
 
-async function refExists(
-  table: PgTable,
-  idCol: PgColumn,
-  tenantCol: PgColumn,
-  id: string,
-  tenantId: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ id: idCol })
-    .from(table)
-    .where(and(eq(idCol, id), eq(tenantCol, tenantId)))
-    .limit(1);
-  return row !== undefined;
-}
-
 type RefTable = PgTable & { id: PgColumn; tenantId: PgColumn };
 
-// Returns the label of the first reference that doesn't resolve in the
-// tenant's workspace, or null when every reference is valid. Callers turn the
-// label into a localized message.
+// Returns the label of the first reference that doesn't resolve in the tenant's workspace.
 export async function checkRefs(
   tenantId: string,
   refs: { table: RefTable; id: string | null | undefined; label: string }[],
 ): Promise<string | null> {
   for (const { table, id, label } of refs) {
-    if (id && !(await refExists(table, table.id, table.tenantId, id, tenantId))) {
-      return label;
-    }
+    if (!id) continue;
+    const [row] = await db
+      .select({ id: table.id })
+      .from(table)
+      .where(and(eq(table.id, id), eq(table.tenantId, tenantId)))
+      .limit(1);
+    if (!row) return label;
   }
   return null;
 }

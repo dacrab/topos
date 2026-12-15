@@ -7,10 +7,6 @@ import { cn } from "@/lib/utils";
 
 type DropdownOption = { value: string; label: string };
 
-/**
- * Form-ready select built on Base UI's Select.
- * Renders a hidden input with `name`, so it submits exactly like a native select.
- */
 export function Dropdown({
   name,
   options,

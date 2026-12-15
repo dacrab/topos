@@ -3,8 +3,6 @@ import { NextResponse } from "next/server";
 import { apiKey, listing } from "@/db/schema";
 import { db } from "@/lib/db";
 
-// Public columns exposed through the API. Internal fields (tenantId, agentId)
-// stay private; consumers get everything needed to render a listing.
 const LISTING_API_COLUMNS = {
   id: listing.id,
   title: listing.title,

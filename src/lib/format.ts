@@ -2,11 +2,6 @@ import { CURRENCY } from "./config";
 
 const DEFAULT_LOCALE = "en-US";
 
-/**
- * Formats an amount in the app currency. Non-abbreviated values use the full
- * currency style so symbol placement, grouping, and decimal separators follow
- * the locale. Abbreviated values keep the compact `€2.5M` / `€1k` treatment.
- */
 export function formatCurrency(
   value: number,
   abbreviated = false,

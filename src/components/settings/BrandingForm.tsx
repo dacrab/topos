@@ -115,8 +115,6 @@ export function BrandingForm({ tenant }: BrandingFormProps) {
       const valid = value !== "" && HEX_COLOR.test(value);
       return { value, error: false, preview: valid ? value : null };
     };
-    // Field-by-field rather than loop-built: the record stays exhaustive, so a
-    // new colour in COLOR_FIELDS fails to compile instead of silently missing.
     return {
       primary: toState(branding.primary ?? ""),
       darkPrimary: toState(branding.darkPrimary ?? ""),

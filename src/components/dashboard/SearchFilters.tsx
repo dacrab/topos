@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 
-export type FilterConfig = {
+type FilterConfig = {
   name: string;
   type: "text" | "select" | "number";
   placeholder?: string;

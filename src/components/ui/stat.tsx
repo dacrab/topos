@@ -1,17 +1,15 @@
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 type StatCardProps = {
   title: string;
   value: string | number;
   subtitle?: string;
   icon?: LucideIcon;
-  className?: string;
 };
 
-export function StatCard({ title, value, subtitle, icon: Icon, className }: StatCardProps) {
+export function StatCard({ title, value, subtitle, icon: Icon }: StatCardProps) {
   return (
-    <div className={cn("group relative bg-background px-4 py-5 sm:px-6", className)}>
+    <div className="group relative bg-background px-4 py-5 sm:px-6">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-2">
           <h3 className="meta-caps font-medium text-muted-foreground">{title}</h3>

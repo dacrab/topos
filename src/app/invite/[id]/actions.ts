@@ -9,9 +9,7 @@ import { db } from "@/lib/db";
 import { checkPlanLimit, planLimitMessage } from "@/lib/plans";
 import type { ActionResult } from "@/lib/types";
 
-// Returns an ActionResult on recoverable failure (e.g. plan limit reached);
-// never resolves normally otherwise — success paths redirect, so the client
-// sees a redirect error instead of a return value.
+// Success paths redirect; only recoverable failures (e.g. plan limit) return.
 export async function acceptInvitation(invitationId: string): Promise<ActionResult | undefined> {
   const { userId } = await auth();
   if (!userId) {
@@ -38,8 +36,6 @@ export async function acceptInvitation(invitationId: string): Promise<ActionResu
     .limit(1);
 
   if (!existingMember) {
-    // Re-check the member limit here: the plan may have downgraded since the
-    // invitation was sent, and accepting converts the invitation into a member.
     const hit = await checkPlanLimit(inv.tenantId, "teamMembers");
     if (hit) return { success: false, message: await planLimitMessage(hit) };
 

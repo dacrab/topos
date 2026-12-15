@@ -1,7 +1,6 @@
 import { isValidColor, isValidLength, readableForeground } from "./css-validation";
 import type { TenantBranding } from "./types";
 
-/** Builds the scoped CSS that applies a tenant's brand tokens to their site. */
 export function tenantThemeCss(branding: TenantBranding | null | undefined): string {
   if (!branding) return "";
 

@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { listing } from "@/db/schema";
 import { withTenant } from "@/lib/action-wrapper";
-import { type ActivityType, logActivity, logAudit } from "@/lib/activity";
+import { logActivity, logAudit } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { parseFormData } from "@/lib/form-parser";
 import { checkPlanLimit, planLimitMessage } from "@/lib/plans";
@@ -58,7 +58,7 @@ export async function createListing(formData: FormData): Promise<ActionResult> {
 
     await logActivity({
       tenantId,
-      type: "LISTING_CREATED" satisfies ActivityType,
+      type: "LISTING_CREATED",
       title: "New listing added",
       description: `${data.title} was listed`,
       listingId: newListing.id,

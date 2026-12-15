@@ -16,7 +16,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
         <div className="pointer-events-none absolute -right-16 top-24 h-[420px] w-[420px] translate-x-6 translate-y-6 border border-primary-foreground/[0.07]" />
 
         <Link href="/" className="relative z-10 inline-flex" aria-label={APP_CONFIG.name}>
-          <Logo inverted showText />
+          <Logo inverted />
         </Link>
 
         <div className="relative z-10 max-w-md space-y-6 border-l-2 border-accent pl-6">
@@ -40,7 +40,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
       <main className="relative flex flex-col">
         <div className="flex items-center justify-between p-6">
           <Link href="/" className="lg:hidden" aria-label={APP_CONFIG.name}>
-            <Logo showText />
+            <Logo />
           </Link>
           <Link
             href="/"

@@ -23,7 +23,6 @@ const variantStyles = {
   outline: "border-border bg-transparent text-muted-foreground",
 };
 
-/** A small registry tag: rectangular, mono, uppercase. Deliberately not a pill. */
 export function Badge({ children, variant = "default", className }: BadgeProps) {
   return (
     <span

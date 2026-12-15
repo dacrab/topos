@@ -7,23 +7,6 @@ import { db } from "@/lib/db";
 import { polarWebhookEnv } from "@/lib/env";
 import { getPlan, PLANS } from "@/lib/plans";
 
-type WebhookHeaders = {
-  "webhook-id": string;
-  "webhook-timestamp": string;
-  "webhook-signature": string;
-};
-
-// Standard Webhooks verifies the id, timestamp, and body together and
-// enforces the replay window.
-function verifySignature(payload: string, headers: Headers, secret: string): unknown {
-  const webhookHeaders: WebhookHeaders = {
-    "webhook-id": headers.get("webhook-id") ?? "",
-    "webhook-timestamp": headers.get("webhook-timestamp") ?? "",
-    "webhook-signature": headers.get("webhook-signature") ?? "",
-  };
-  return new Webhook(secret).verify(payload, webhookHeaders);
-}
-
 const customerMetadataSchema = z.record(z.string(), z.string()).optional();
 
 const checkoutDataSchema = z.object({
@@ -66,9 +49,6 @@ async function handleCheckoutEvent(eventData: CheckoutEventData) {
   const planId = meta["plan_id"];
   if (!tenantId) return;
 
-  // Metadata is written by us at checkout creation, but resolve it through the
-  // catalog anyway (as handleSubscriptionActive does) so a stale or hand-crafted
-  // value can never persist a tier the tenant has no Polar product for.
   const plan = planId ? getPlan(planId) : undefined;
   const periodEnd = eventData.current_period_end;
 
@@ -79,10 +59,6 @@ async function handleCheckoutEvent(eventData: CheckoutEventData) {
       status: "active",
       polarSubscriptionId: eventData.subscription_id ?? "",
       polarCustomerId: eventData.customer_id ?? "",
-      // Taken from the event, never derived from the clock: Polar retries
-      // deliveries, so a `Date.now()`-based value would push the period end a
-      // further term into the future on every retry. Absent means "leave as is"
-      // (Drizzle skips `undefined`).
       currentPeriodEnd: periodEnd ? new Date(periodEnd) : undefined,
     })
     .where(eq(tenant.id, tenantId));
@@ -135,7 +111,11 @@ export async function POST(req: Request) {
   const body = await req.text();
   let payload: unknown;
   try {
-    payload = verifySignature(body, req.headers, secret);
+    payload = new Webhook(secret).verify(body, {
+      "webhook-id": req.headers.get("webhook-id") ?? "",
+      "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
+      "webhook-signature": req.headers.get("webhook-signature") ?? "",
+    });
   } catch {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
@@ -145,7 +125,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
   if (!handledEventTypes.has(envelope.data.type)) {
-    // Event types we don't act on are acknowledged so Polar doesn't retry them.
     return NextResponse.json({ received: true });
   }
 

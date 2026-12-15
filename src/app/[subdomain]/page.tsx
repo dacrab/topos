@@ -35,7 +35,6 @@ export default async function SiteHomePage({ params }: { params: Promise<{ subdo
 
   return (
     <div>
-      {/* HERO */}
       <section className="border-b-2 border-foreground/85">
         <div className="shell-wide">
           <div className="grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:gap-0">
@@ -48,7 +47,7 @@ export default async function SiteHomePage({ params }: { params: Promise<{ subdo
 
             <div className="flex flex-col justify-end gap-7 lg:col-span-4 lg:border-l lg:border-border lg:pl-8">
               <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {tenant.branding?.description || t("footerDesc")}
+                {tenant.branding.description || t("footerDesc")}
               </p>
               <Link href="#listings" className="btn-primary btn-md w-full justify-between">
                 {t("viewCollection")}
@@ -68,7 +67,6 @@ export default async function SiteHomePage({ params }: { params: Promise<{ subdo
         </div>
       </section>
 
-      {/* LISTINGS */}
       <section id="listings" className="shell-wide py-16 md:py-24">
         <div className="mb-8 flex items-end justify-between border-b-2 border-foreground/85 pb-3">
           <h2 className="card-title md:text-3xl">{t("featuredProperties")}</h2>

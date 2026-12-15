@@ -3,6 +3,9 @@ import { z } from "zod";
 const POSTGRES_URL = /^postgres(?:ql)?:\/\//;
 const HTTP_URL = /^https?:\/\//i;
 
+const requiredString = (name: string) =>
+  z.string({ error: `${name} is required` }).min(1, `${name} is required`);
+
 const requiredUrl = (name: string) =>
   z.string({ error: `${name} is required` }).pipe(z.url(`${name} must be a valid URL`));
 
@@ -17,18 +20,10 @@ const databaseSchema = z.object({
 });
 
 const r2Schema = z.object({
-  R2_ACCOUNT_ID: z
-    .string({ error: "R2_ACCOUNT_ID is required" })
-    .min(1, "R2_ACCOUNT_ID is required"),
-  R2_ACCESS_KEY_ID: z
-    .string({ error: "R2_ACCESS_KEY_ID is required" })
-    .min(1, "R2_ACCESS_KEY_ID is required"),
-  R2_SECRET_ACCESS_KEY: z
-    .string({ error: "R2_SECRET_ACCESS_KEY is required" })
-    .min(1, "R2_SECRET_ACCESS_KEY is required"),
-  R2_BUCKET_NAME: z
-    .string({ error: "R2_BUCKET_NAME is required" })
-    .min(1, "R2_BUCKET_NAME is required"),
+  R2_ACCOUNT_ID: requiredString("R2_ACCOUNT_ID"),
+  R2_ACCESS_KEY_ID: requiredString("R2_ACCESS_KEY_ID"),
+  R2_SECRET_ACCESS_KEY: requiredString("R2_SECRET_ACCESS_KEY"),
+  R2_BUCKET_NAME: requiredString("R2_BUCKET_NAME"),
   R2_PUBLIC_URL: requiredUrl("R2_PUBLIC_URL"),
 });
 
@@ -41,9 +36,7 @@ const emailSchema = z.object({
 });
 
 const polarAccessSchema = z.object({
-  POLAR_ACCESS_TOKEN: z
-    .string({ error: "POLAR_ACCESS_TOKEN is required" })
-    .min(1, "POLAR_ACCESS_TOKEN is required"),
+  POLAR_ACCESS_TOKEN: requiredString("POLAR_ACCESS_TOKEN"),
 });
 
 const polarWebhookSchema = z.object({

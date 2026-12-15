@@ -16,11 +16,8 @@ function getDb() {
   return _db;
 }
 
-// Unavoidable assertions: a Proxy needs an object target before the lazy db can
-// be constructed, and Proxy keys are `string | symbol` while Drizzle's db uses
-// string keys only.
-const dbMethods: ReturnType<typeof getDb> = {} as ReturnType<typeof getDb>;
-export const db = new Proxy<ReturnType<typeof getDb>>(dbMethods, {
+// Proxy target assertion is needed because the lazy db is constructed on first access.
+export const db = new Proxy<ReturnType<typeof getDb>>({} as ReturnType<typeof getDb>, {
   get(_, prop) {
     return getDb()[prop as keyof ReturnType<typeof getDb>];
   },

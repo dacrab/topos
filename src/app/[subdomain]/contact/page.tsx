@@ -2,7 +2,6 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getTenant } from "@/lib/getTenant";
-import type { TenantBranding } from "@/lib/types";
 
 export default async function ContactPage({ params }: { params: Promise<{ subdomain: string }> }) {
   const t = await getTranslations("Tenant");
@@ -10,7 +9,7 @@ export default async function ContactPage({ params }: { params: Promise<{ subdom
   const tenant = await getTenant(subdomain);
   if (!tenant) notFound();
 
-  const branding: TenantBranding = tenant.branding ?? {};
+  const branding = tenant.branding;
   const hasDetails = Boolean(branding.email || branding.phone || branding.address);
 
   return (

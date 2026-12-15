@@ -24,7 +24,6 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* ── HERO ── */}
       <section className="border-b-2 border-foreground/85">
         <div className="shell grid gap-12 py-16 md:py-24 lg:grid-cols-12 lg:gap-0">
           <div className="flex flex-col justify-between lg:col-span-7 lg:pr-14">
@@ -78,7 +77,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── THE PLATFORM ── */}
       <section id="platform" className="scroll-mt-20 border-b border-border">
         <div className="shell py-16 md:py-24">
           <div className="grid gap-6 border-b-2 border-foreground/85 pb-10 lg:grid-cols-12 lg:gap-0">
@@ -110,7 +108,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── PLANS ── */}
       <section id="plans" className="scroll-mt-20 border-b-2 border-foreground/85">
         <div className="shell py-16 md:py-24">
           <div className="grid gap-6 border-b-2 border-foreground/85 pb-10 lg:grid-cols-12 lg:gap-0">
@@ -184,7 +181,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── CLOSE ── */}
       <section className="bg-foreground text-background">
         <div className="shell flex flex-col gap-6 py-12 sm:flex-row sm:items-center sm:justify-between">
           <div>

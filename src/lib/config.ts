@@ -1,11 +1,3 @@
-/**
- * Application-wide constants.
- *
- * Everything here is static configuration. User- and tenant-scoped data lives
- * in the database; secrets are read from the environment only where they are
- * used (see `lib/r2.ts`, `lib/polar.ts`, `lib/email.ts`).
- */
-
 import type { ZodType } from "zod";
 import { appUrlSchema, rootDomainSchema, supportEmailSchema } from "./env";
 import { isOneOf } from "./utils";
@@ -37,11 +29,7 @@ export function supportEmail(): string {
   return parsePublic(supportEmailSchema, process.env.NEXT_PUBLIC_SUPPORT_EMAIL);
 }
 
-// ── Uploads ────────────────────────────────────────────────────────────────
-//
-// Uploads land on a public bucket URL, so anything a browser renders as markup
-// or executes (text/html, image/svg+xml) is deliberately excluded.
-
+// Public bucket URL: exclude types browsers render as markup or execute.
 export const ALLOWED_IMAGE_TYPES: readonly string[] = [
   "image/jpeg",
   "image/png",
@@ -64,10 +52,7 @@ export const ALLOWED_DOCUMENT_TYPES: readonly string[] = [
   "text/plain",
 ];
 
-export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-
-// ── Domain enums ───────────────────────────────────────────────────────────
-// Single source of truth for status, role, and type values.
+export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 export const LISTING_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
@@ -144,9 +129,7 @@ export type Recurrence = (typeof RECURRENCE_OPTIONS)[number];
 
 export type TenantPlan = "free" | "pro" | "enterprise";
 
-// ── Limits ─────────────────────────────────────────────────────────────────
-
 export const CURRENCY = { symbol: "€", code: "EUR" } as const;
 
 export const INQUIRY_RATE_LIMIT = 5;
-export const INQUIRY_RATE_WINDOW = 60_000; // 1 minute
+export const INQUIRY_RATE_WINDOW = 60_000;

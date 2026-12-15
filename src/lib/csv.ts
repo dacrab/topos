@@ -5,12 +5,6 @@ export type CsvRecord = Record<string, string | undefined>;
 
 const csvRecordsSchema = z.array(z.record(z.string(), z.string().optional()));
 
-/**
- * Parses a contact CSV into records keyed by normalized headers.
- *
- * `csv-parse` handles BOMs, quoted separators, escaped quotes, and newlines
- * inside quoted fields — cases a line-by-line parser cannot represent.
- */
 export function parseContactsCsv(text: string): CsvRecord[] {
   const parsed: unknown = parse(text, {
     bom: true,

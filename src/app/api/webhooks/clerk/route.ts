@@ -22,25 +22,11 @@ const clerkEventSchema = z.discriminatedUnion("type", [
 
 type ClerkUser = z.infer<typeof clerkUserSchema>;
 
-// Clerk verifies authenticity, not shape; this is the open envelope every Clerk
-// event arrives in (unknown `type`s are acknowledged, not acted on).
 const clerkEnvelopeSchema = z.looseObject({ type: z.string() });
 
 type ClerkEnvelope = z.infer<typeof clerkEnvelopeSchema>;
 
 const handledEventTypes = new Set<string>(clerkEventSchema.options.map((o) => o.shape.type.value));
-
-// email is globally unique; if another user already owns the new address,
-// keep their existing record intact and skip the email update for this one.
-async function resolveSafeEmail(clerkId: string, email: string): Promise<string> {
-  if (!email) return "";
-  const [conflict] = await db
-    .select({ id: user.id })
-    .from(user)
-    .where(eq(user.email, email))
-    .limit(1);
-  return conflict && conflict.id !== clerkId ? "" : email;
-}
 
 async function upsertClerkUser(data: ClerkUser): Promise<void> {
   const clerkId = data.id;
@@ -51,7 +37,15 @@ async function upsertClerkUser(data: ClerkUser): Promise<void> {
     lastName: data.last_name,
     email: rawEmail,
   });
-  const safeEmail = await resolveSafeEmail(clerkId, rawEmail);
+  let safeEmail = rawEmail;
+  if (rawEmail) {
+    const [conflict] = await db
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, rawEmail))
+      .limit(1);
+    if (conflict && conflict.id !== clerkId) safeEmail = "";
+  }
 
   await db
     .insert(user)
@@ -96,7 +90,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   if (!handledEventTypes.has(event.type)) {
-    // Event types we don't act on are acknowledged so Clerk doesn't retry them.
     return NextResponse.json({ received: true });
   }
 

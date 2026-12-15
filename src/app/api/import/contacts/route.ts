@@ -41,10 +41,8 @@ function buildRows(
   const errors: string[] = [];
   const rows: (typeof contact.$inferInsert)[] = [];
 
-  for (let i = 0; i < records.length; i++) {
+  for (const [i, raw] of records.entries()) {
     if (rows.length >= MAX_IMPORT_ROWS) return { rows, errors, truncated: true };
-    const raw = records[i];
-    if (!raw) continue;
 
     const rowOrError = rowFromCsv(raw, tenantId);
     if (typeof rowOrError === "string") {

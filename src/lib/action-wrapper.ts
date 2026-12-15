@@ -45,13 +45,12 @@ const getCurrentTenant = cache(async (userId: string): Promise<TenantRow> => {
   throw new Error("No tenant found");
 });
 
-export type TenantCtx = {
+type TenantCtx = {
   userId: string;
   tenantId: string;
   tenant: TenantRow;
 };
 
-// Internal app paths only — prevents open-redirect via crafted x-pathname.
 function safeReturnTo(path: string | null): string {
   if (!path?.startsWith("/") || path.startsWith("//") || path.includes("://")) {
     return "/dashboard";
@@ -59,8 +58,6 @@ function safeReturnTo(path: string | null): string {
   return path;
 }
 
-// For server components and route handlers: redirects unauthenticated visitors
-// back to the page they requested once they sign in.
 export async function requireTenant(): Promise<TenantCtx> {
   const userId = (await auth()).userId;
   if (!userId) {
@@ -79,7 +76,6 @@ function handleError(error: unknown): ActionResult {
   };
 }
 
-// Authenticated-only wrapper for actions valid without a tenant (profile, notifications, onboarding).
 export async function withUser<T>(
   handler: (userId: string) => Promise<T>,
 ): Promise<T | ActionResult> {
@@ -92,7 +88,6 @@ export async function withUser<T>(
   }
 }
 
-// Tenant-scoped wrapper. Pass { admin: true } to restrict to owner/admin roles.
 export async function withTenant<T>(
   handler: (ctx: TenantCtx) => Promise<T>,
   opts?: { admin?: boolean },

@@ -36,11 +36,6 @@ const appointmentSchema = z
     path: ["recurrenceEnd"],
   });
 
-/** The column is plain text, so a stored value is narrowed before use. */
-function isRecurrence(value: string): value is Recurrence {
-  return isOneOf(RECURRENCE_OPTIONS, value);
-}
-
 function addInterval(date: Date, recurrence: Recurrence): Date {
   const next = new Date(date);
   switch (recurrence) {
@@ -74,12 +69,12 @@ async function expandRecurringAppointments(tenantId: string, parentId: string) {
     .where(and(eq(appointment.id, parentId), eq(appointment.tenantId, tenantId)))
     .limit(1);
 
-  if (!(parent?.recurrence && isRecurrence(parent.recurrence))) return [];
+  if (!(parent && isOneOf(RECURRENCE_OPTIONS, parent.recurrence))) return [];
 
   const duration = parent.endAt.getTime() - parent.startAt.getTime();
-  const end = parent.recurrenceEnd ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  const limit = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  const cutoff = end < limit ? end : limit;
+  const maxEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  const cutoff =
+    parent.recurrenceEnd && parent.recurrenceEnd < maxEnd ? parent.recurrenceEnd : maxEnd;
 
   const values: (typeof appointment.$inferInsert)[] = [];
   let startAt = addInterval(parent.startAt, parent.recurrence);
@@ -102,11 +97,7 @@ async function expandRecurringAppointments(tenantId: string, parentId: string) {
     startAt = addInterval(startAt, parent.recurrence);
   }
 
-  const instances =
-    values.length > 0 ? await db.insert(appointment).values(values).returning() : [];
-
-  revalidatePath("/appointments");
-  return instances;
+  return values.length > 0 ? db.insert(appointment).values(values).returning() : [];
 }
 
 export async function createAppointment(data: unknown): Promise<ActionResult> {

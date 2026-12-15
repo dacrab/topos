@@ -1,9 +1,5 @@
-export type PgConstraintCode = "23505" | "23503" | "23514";
+type PgConstraintCode = "23505" | "23503" | "23514";
 
-/**
- * Postgres raises constraint violations with a SQLSTATE `code` and a
- * `constraint` field; some drivers only include the name in `message`.
- */
 export function isConstraintViolation(
   error: unknown,
   constraint: string,

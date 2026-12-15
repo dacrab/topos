@@ -10,10 +10,6 @@ type LogoProps = {
   tagline?: string;
 };
 
-/**
- * Topos mark — a plot (square), a T (the plan), and an oxide-red survey point.
- * It reads as a land registry stamp rather than a generic location pin.
- */
 type MarkStyle = CSSProperties & {
   "--mark-bg": string;
   "--mark-fg": string;

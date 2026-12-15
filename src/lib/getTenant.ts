@@ -4,14 +4,7 @@ import { tenant } from "@/db/schema";
 import { db } from "@/lib/db";
 import { parseTenantRow } from "@/lib/json";
 
-/**
- * Resolves a tenant by custom domain (exact) or slug.
- *
- * Dotted identifiers are only matched against `customDomain`, so a host like
- * "broker.com" can never hijack the slug "broker". Wrapped in `cache` because
- * the layout, page, and metadata for a single request all resolve the same
- * tenant.
- */
+// Dotted identifiers only match customDomain so "broker.com" can't hijack slug "broker".
 export const getTenant = cache(async (rawIdentifier: string) => {
   const identifier = rawIdentifier.trim().toLowerCase();
   if (!identifier) return;

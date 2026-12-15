@@ -35,16 +35,7 @@ export function parseListingAddress(value: unknown): Partial<ListingAddress> {
 
 export function parseNotificationSettings(value: unknown): Partial<NotificationSettings> {
   const parsed = notificationSettingsSchema.partial().safeParse(value);
-  if (!parsed.success) return {};
-  const { emailNewLead, emailNewOffer, emailListingUpdate, emailWeeklyDigest, marketingEmails } =
-    parsed.data;
-  return {
-    ...(emailNewLead !== undefined && { emailNewLead }),
-    ...(emailNewOffer !== undefined && { emailNewOffer }),
-    ...(emailListingUpdate !== undefined && { emailListingUpdate }),
-    ...(emailWeeklyDigest !== undefined && { emailWeeklyDigest }),
-    ...(marketingEmails !== undefined && { marketingEmails }),
-  };
+  return parsed.success ? (parsed.data as Partial<NotificationSettings>) : {};
 }
 
 export function parseTenantRow<T extends { branding: unknown; pipelineStages: unknown }>(

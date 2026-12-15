@@ -19,7 +19,7 @@ type CompanyFormProps = {
     slug: string;
     customDomain: string | null;
     createdAt: Date;
-    branding: TenantBranding | null;
+    branding: TenantBranding;
   };
 };
 
@@ -27,7 +27,7 @@ export function CompanyForm({ tenant }: CompanyFormProps) {
   const t = useTranslations("Company");
   const locale = useLocale();
   const { isPending, run } = useFormAction();
-  const branding = tenant.branding ?? {};
+  const branding = tenant.branding;
 
   return (
     <form action={run(updateCompany)} className="max-w-2xl space-y-6">

@@ -49,8 +49,6 @@ export const user = pgTable(
   }),
 );
 
-// Application Tables
-
 export const tenant = pgTable(
   "tenant",
   {
@@ -556,12 +554,6 @@ export const invitation = pgTable(
   }),
 );
 
-// Infrastructure
-
-/**
- * Fixed-window counters shared across serverless instances. Rows are keyed by
- * limiter scope (e.g. `inquiry:<ip>`) and swept opportunistically.
- */
 export const rateLimit = pgTable(
   "rateLimit",
   {
@@ -574,13 +566,11 @@ export const rateLimit = pgTable(
   }),
 );
 
-// Only relations actually loaded via `db.query…with` (dashboard activity feed).
+// Loaded via `db.query.activity.findMany({ with: ... })` in the dashboard.
 export const activityRelations = relations(activity, ({ one }) => ({
   listing: one(listing, { fields: [activity.listingId], references: [listing.id] }),
   contact: one(contact, { fields: [activity.contactId], references: [contact.id] }),
 }));
-
-// Types
 
 export type ListingSelect = typeof listing.$inferSelect;
 export type ActivitySelect = typeof activity.$inferSelect;

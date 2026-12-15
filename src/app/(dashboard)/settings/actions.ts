@@ -16,7 +16,6 @@ import { checkPlanLimit, planLimitMessage } from "@/lib/plans";
 import type { ActionResult, TenantBranding } from "@/lib/types";
 import {
   inviteTeamMemberSchema,
-  notificationSettingsSchema,
   updateBrandingSchema,
   updateCompanySchema,
   updateMemberRoleSchema,
@@ -45,16 +44,18 @@ export async function updateNotifications(formData: FormData): Promise<ActionRes
     const t = await getTranslations("Actions");
     const { getBool } = parseFormData(formData);
 
-    const parsed = notificationSettingsSchema.safeParse({
-      emailNewLead: getBool("emailNewLead"),
-      emailNewOffer: getBool("emailNewOffer"),
-      emailListingUpdate: getBool("emailListingUpdate"),
-      emailWeeklyDigest: getBool("emailWeeklyDigest"),
-      marketingEmails: getBool("marketingEmails"),
-    });
-    if (!parsed.success) return validationError(parsed.error);
-
-    await db.update(user).set({ notifications: parsed.data }).where(eq(user.id, userId));
+    await db
+      .update(user)
+      .set({
+        notifications: {
+          emailNewLead: getBool("emailNewLead"),
+          emailNewOffer: getBool("emailNewOffer"),
+          emailListingUpdate: getBool("emailListingUpdate"),
+          emailWeeklyDigest: getBool("emailWeeklyDigest"),
+          marketingEmails: getBool("marketingEmails"),
+        },
+      })
+      .where(eq(user.id, userId));
     revalidatePath("/settings/notifications");
     return { success: true, message: t("notificationsSaved") };
   });
@@ -72,17 +73,6 @@ async function insertPendingInvitation(
   }
 }
 
-async function memberAlreadyExists(tenantId: string, email: string): Promise<boolean> {
-  const [existingUser] = await db.select().from(user).where(eq(user.email, email)).limit(1);
-  if (!existingUser) return false;
-  const [existingMember] = await db
-    .select({ id: teamMember.id })
-    .from(teamMember)
-    .where(and(eq(teamMember.userId, existingUser.id), eq(teamMember.tenantId, tenantId)))
-    .limit(1);
-  return existingMember !== undefined;
-}
-
 export async function inviteTeamMember(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ userId, tenantId, tenant }) => {
@@ -95,8 +85,13 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
       if (!parsed.success) return validationError(parsed.error);
       const data = parsed.data;
 
-      if (await memberAlreadyExists(tenantId, data.email))
-        return { success: false, message: t("alreadyTeamMember") };
+      const [existingMember] = await db
+        .select({ id: teamMember.id })
+        .from(teamMember)
+        .innerJoin(user, eq(teamMember.userId, user.id))
+        .where(and(eq(user.email, data.email), eq(teamMember.tenantId, tenantId)))
+        .limit(1);
+      if (existingMember) return { success: false, message: t("alreadyTeamMember") };
 
       const [existingInvite] = await db
         .select()

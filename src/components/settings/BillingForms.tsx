@@ -11,25 +11,20 @@ import { cn } from "@/lib/utils";
 
 const redirectResponseSchema = z.object({ url: z.string().nullable().optional() });
 
-function redirectToCheckout(planId: string) {
-  return async () => {
-    const res = await fetch("/api/billing/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ planId }),
-    });
-    const parsed = redirectResponseSchema.safeParse(await res.json());
-    if (parsed.success && parsed.data.url) window.location.href = parsed.data.url;
-  };
+async function redirectTo(url: string, init?: RequestInit) {
+  const res = await fetch(url, init);
+  const parsed = redirectResponseSchema.safeParse(await res.json());
+  if (parsed.success && parsed.data.url) window.location.href = parsed.data.url;
 }
 
-function redirectToPortal() {
-  return async () => {
-    const res = await fetch("/api/billing/portal");
-    const parsed = redirectResponseSchema.safeParse(await res.json());
-    if (parsed.success && parsed.data.url) window.location.href = parsed.data.url;
-  };
-}
+const redirectToCheckout = (planId: string) => () =>
+  redirectTo("/api/billing/checkout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ planId }),
+  });
+
+const redirectToPortal = () => () => redirectTo("/api/billing/portal");
 
 export function PlanCard({ plan, currentPlan }: { plan: Plan; currentPlan: string }) {
   const t = useTranslations("Billing");

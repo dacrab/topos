@@ -31,18 +31,15 @@ export function EmptyState({
 export function SectionHeader({
   title,
   description,
-  eyebrow,
   children,
 }: {
   title: string;
   description?: string | undefined;
-  eyebrow?: string | undefined;
   children?: ReactNode | undefined;
 }) {
   return (
     <div className="flex flex-col gap-4 border-b-2 border-foreground/85 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {eyebrow && <p className="chip-eyebrow mb-2.5">{eyebrow}</p>}
         <h1 className="page-title text-foreground">{title}</h1>
         {description && (
           <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
@@ -104,10 +101,9 @@ export function Panel({
   );
 }
 
-/** Wraps a data table in the shared card + horizontal scroll shell. */
-export function TableShell({ children, className }: { children: ReactNode; className?: string }) {
+export function TableShell({ children }: { children: ReactNode }) {
   return (
-    <div className={cn("overflow-hidden rounded-[2px] border border-border bg-card", className)}>
+    <div className="overflow-hidden rounded-[2px] border border-border bg-card">
       <div className="overflow-x-auto">{children}</div>
     </div>
   );
@@ -131,8 +127,8 @@ export function FormSection({
   return (
     <Panel
       title={title}
-      {...(description ? { description } : {})}
-      {...(icon ? { icon } : {})}
+      description={description}
+      icon={icon}
       className={className}
       bodyClassName={cn("space-y-5", bodyClassName)}
     >

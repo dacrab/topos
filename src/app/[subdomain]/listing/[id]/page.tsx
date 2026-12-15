@@ -11,7 +11,6 @@ import { db } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
 import { getTenant } from "@/lib/getTenant";
 import { LISTING_STATUS_LABELS, labelKey } from "@/lib/labels";
-import type { TenantBranding } from "@/lib/types";
 import { InquiryForm } from "./InquiryForm";
 
 async function getListingData(subdomain: string, id: string) {
@@ -42,7 +41,7 @@ export default async function ListingDetailPage({
   const address = getAddress(listingData);
   const amenities = getAmenities(listingData);
   const [mainImage, ...otherImages] = listingData.images || [];
-  const branding: TenantBranding = tenant.branding ?? {};
+  const branding = tenant.branding;
 
   return (
     <div className="pb-20">

@@ -48,7 +48,6 @@ export default async function SiteLayout({
 
   return (
     <div className="tenant-theme flex min-h-screen flex-col bg-background text-foreground">
-      {/* Tenant colors are validated as strict hex/length values before they reach this tag. */}
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: values are validated hex colors and CSS lengths */}
       <style dangerouslySetInnerHTML={{ __html: tenantThemeCss(tenant.branding) }} />
 
@@ -127,7 +126,7 @@ export default async function SiteLayout({
                   )}
                   <span className="font-display text-lg tracking-[-0.02em]">{tenant.name}</span>
                 </div>
-                {tenant.branding?.description && (
+                {tenant.branding.description && (
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {tenant.branding.description}
                   </p>

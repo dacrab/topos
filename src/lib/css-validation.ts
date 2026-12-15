@@ -37,7 +37,6 @@ function relativeLuminance([r, g, b]: [number, number, number]): number {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
-/** WCAG contrast ratio between two hex colors, or null if either is invalid. */
 export function contrastRatio(foreground: string, background: string): number | null {
   const fg = hexToRgb(foreground);
   const bg = hexToRgb(background);
@@ -50,7 +49,6 @@ export function contrastRatio(foreground: string, background: string): number | 
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** Picks the foreground that reads best on a tenant-supplied brand color. */
 export function readableForeground(background: string): string {
   const ratioWithWhite = contrastRatio("#ffffff", background);
   const ratioWithInk = contrastRatio("#101211", background);
