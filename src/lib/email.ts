@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
+import { emailEnv } from "./env";
 
-const FROM = process.env.EMAIL_FROM || "Topos <onboarding@resend.dev>";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
 export async function sendEmail({
@@ -12,7 +12,7 @@ export async function sendEmail({
   subject: string;
   html: string;
 }) {
-  const apiKey = process.env.RESEND_API_KEY;
+  const { RESEND_API_KEY: apiKey, EMAIL_FROM: from } = emailEnv();
   if (!apiKey) return;
 
   try {
@@ -22,7 +22,7 @@ export async function sendEmail({
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: FROM, to, subject, html }),
+      body: JSON.stringify({ from, to, subject, html }),
     });
 
     if (!res.ok) {

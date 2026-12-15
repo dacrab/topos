@@ -1,5 +1,6 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { rootDomainWithoutPort } from "./lib/config";
 
 // Auth is enforced at the resource level, not by path matching:
 // - Pages/layouts call `requireTenant()` (redirects unauthenticated visitors)
@@ -18,9 +19,7 @@ const PLATFORM_PATH =
  * Custom domains and direct /acme path access keep working unchanged.
  */
 function rewriteTenantHost(req: Request, host: string): NextResponse | undefined {
-  const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000")
-    .replace(/:\d+$/, "")
-    .toLowerCase();
+  const rootDomain = rootDomainWithoutPort().toLowerCase();
   const hostname = host.split(":")[0]?.toLowerCase() ?? "";
 
   if (!hostname.endsWith(`.${rootDomain}`)) return;

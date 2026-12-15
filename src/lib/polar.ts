@@ -1,18 +1,13 @@
 import { z } from "zod";
+import { polarAccessEnv } from "./env";
 
 const POLAR_BASE = "https://api.polar.sh/v1";
-
-function polarToken(): string {
-  const token = process.env.POLAR_ACCESS_TOKEN;
-  if (!token) throw new Error("POLAR_ACCESS_TOKEN is not set");
-  return token;
-}
 
 let _polarHeaders: Record<string, string> | null = null;
 function polarHeaders(): Record<string, string> {
   if (!_polarHeaders) {
     _polarHeaders = {
-      Authorization: `Bearer ${polarToken()}`,
+      Authorization: `Bearer ${polarAccessEnv().POLAR_ACCESS_TOKEN}`,
       "Content-Type": "application/json",
     };
   }

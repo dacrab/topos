@@ -2,6 +2,7 @@ import { count, eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { listing, teamMember, tenant } from "@/db/schema";
 import { db } from "./db";
+import { polarProductsEnv } from "./env";
 
 type PlanId = "free" | "pro" | "enterprise";
 
@@ -16,25 +17,29 @@ export type Plan = {
   recommended?: boolean | undefined;
 };
 
+const { POLAR_PRODUCT_ID_PRO, POLAR_PRODUCT_ID_ENTERPRISE } = polarProductsEnv();
+
+const FREE_PLAN: Plan = {
+  id: "free",
+  nameKey: "freeName",
+  price: 0,
+  descriptionKey: "freeDescription",
+  features: [
+    "freeFeatureListings",
+    "freeFeatureAnalytics",
+    "freeFeatureSupport",
+    "freeFeatureTeam",
+  ],
+  limits: { listings: 5, teamMembers: 1 },
+};
+
 /**
  * Single plan catalog used everywhere: marketing pages, billing settings, and
  * limit enforcement. Translation keys live in the `Billing` namespace.
  * A limit of `-1` means unlimited.
  */
 export const PLANS: readonly Plan[] = [
-  {
-    id: "free",
-    nameKey: "freeName",
-    price: 0,
-    descriptionKey: "freeDescription",
-    features: [
-      "freeFeatureListings",
-      "freeFeatureAnalytics",
-      "freeFeatureSupport",
-      "freeFeatureTeam",
-    ],
-    limits: { listings: 5, teamMembers: 1 },
-  },
+  FREE_PLAN,
   {
     id: "pro",
     nameKey: "proName",
@@ -49,7 +54,7 @@ export const PLANS: readonly Plan[] = [
       "proFeatureApi",
     ],
     limits: { listings: -1, teamMembers: 5 },
-    productId: process.env.POLAR_PRODUCT_ID_PRO,
+    productId: POLAR_PRODUCT_ID_PRO,
     recommended: true,
   },
   {
@@ -66,11 +71,9 @@ export const PLANS: readonly Plan[] = [
       "enterpriseFeatureIntegrations",
     ],
     limits: { listings: -1, teamMembers: -1 },
-    productId: process.env.POLAR_PRODUCT_ID_ENTERPRISE,
+    productId: POLAR_PRODUCT_ID_ENTERPRISE,
   },
-] as const;
-
-const FREE_PLAN = PLANS[0] as Plan;
+];
 
 export function getPlan(id: string | null | undefined): Plan {
   return PLANS.find((plan) => plan.id === id) ?? FREE_PLAN;

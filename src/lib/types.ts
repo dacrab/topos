@@ -5,20 +5,20 @@ export const NON_OWNER_ROLES = TEAM_ROLES.filter((r) => r !== "owner");
 export type ActionResult<T = unknown> = { success: boolean; message: string; data?: T };
 
 export type TenantBranding = {
-  primary?: string | null;
-  darkPrimary?: string | null;
-  accent?: string | null;
-  darkAccent?: string | null;
-  radius?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  website?: string | null;
-  address?: string | null;
-  description?: string | null;
-  socialFacebook?: string | null;
-  socialInstagram?: string | null;
-  socialTwitter?: string | null;
-  socialLinkedin?: string | null;
+  primary?: string | null | undefined;
+  darkPrimary?: string | null | undefined;
+  accent?: string | null | undefined;
+  darkAccent?: string | null | undefined;
+  radius?: string | null | undefined;
+  phone?: string | null | undefined;
+  email?: string | null | undefined;
+  website?: string | null | undefined;
+  address?: string | null | undefined;
+  description?: string | null | undefined;
+  socialFacebook?: string | null | undefined;
+  socialInstagram?: string | null | undefined;
+  socialTwitter?: string | null | undefined;
+  socialLinkedin?: string | null | undefined;
 };
 
 export type ListingFeatures = {

@@ -1,10 +1,5 @@
 import { AwsClient } from "aws4fetch";
-
-function requireEnv(key: string): string {
-  const val = process.env[key];
-  if (!val) throw new Error(`Missing R2 env var: ${key}`);
-  return val;
-}
+import { r2Env } from "./env";
 
 let _config: {
   accountId: string;
@@ -16,12 +11,13 @@ let _config: {
 
 function getConfig() {
   if (!_config) {
+    const env = r2Env();
     _config = {
-      accountId: requireEnv("R2_ACCOUNT_ID"),
-      accessKeyId: requireEnv("R2_ACCESS_KEY_ID"),
-      secretAccessKey: requireEnv("R2_SECRET_ACCESS_KEY"),
-      bucketName: requireEnv("R2_BUCKET_NAME"),
-      publicBaseUrl: requireEnv("R2_PUBLIC_URL").replace(/\/+$/, ""),
+      accountId: env.R2_ACCOUNT_ID,
+      accessKeyId: env.R2_ACCESS_KEY_ID,
+      secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+      bucketName: env.R2_BUCKET_NAME,
+      publicBaseUrl: env.R2_PUBLIC_URL.replace(/\/+$/, ""),
     };
   }
   return _config;
@@ -80,7 +76,7 @@ export async function uploadToR2(
   const config = getConfig();
   await putObject(
     objectUrl(config.accountId, config.bucketName, key),
-    body as BodyInit,
+    new Uint8Array(body),
     contentType,
   );
   return `${config.publicBaseUrl}/${key}`;

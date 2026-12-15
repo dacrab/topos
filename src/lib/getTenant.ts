@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { cache } from "react";
 import { tenant } from "@/db/schema";
 import { db } from "@/lib/db";
+import { parseTenantRow } from "@/lib/json";
 
 /**
  * Resolves a tenant by custom domain (exact) or slug.
@@ -21,9 +22,9 @@ export const getTenant = cache(async (rawIdentifier: string) => {
       .from(tenant)
       .where(eq(tenant.customDomain, identifier))
       .limit(1);
-    return byCustomDomain;
+    return byCustomDomain ? parseTenantRow(byCustomDomain) : undefined;
   }
 
   const [bySlug] = await db.select().from(tenant).where(eq(tenant.slug, identifier)).limit(1);
-  return bySlug;
+  return bySlug ? parseTenantRow(bySlug) : undefined;
 });

@@ -13,18 +13,23 @@ import type { ActionResult } from "@/lib/types";
 import { validationError } from "@/lib/validation";
 import { dispatchWebhook } from "@/lib/webhook";
 
-const appointmentSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  type: z.enum(APPOINTMENT_TYPES),
-  startAt: z.coerce.date(),
-  endAt: z.coerce.date(),
-  notes: z.string().optional().nullable(),
-  listingId: z.string().optional().nullable(),
-  contactId: z.string().optional().nullable(),
-  agentId: z.string().optional().nullable(),
-  recurrence: z.enum(RECURRENCE_OPTIONS).optional().nullable(),
-  recurrenceEnd: z.coerce.date().optional().nullable(),
-});
+const appointmentSchema = z
+  .object({
+    title: z.string().min(1, "Title is required"),
+    type: z.enum(APPOINTMENT_TYPES),
+    startAt: z.coerce.date(),
+    endAt: z.coerce.date(),
+    notes: z.string().optional().nullable(),
+    listingId: z.string().optional().nullable(),
+    contactId: z.string().optional().nullable(),
+    agentId: z.string().optional().nullable(),
+    recurrence: z.enum(RECURRENCE_OPTIONS).optional().nullable(),
+    recurrenceEnd: z.coerce.date().optional().nullable(),
+  })
+  .refine((value) => value.endAt > value.startAt, {
+    message: "End time must be after start time",
+    path: ["endAt"],
+  });
 
 type Recurrence = (typeof RECURRENCE_OPTIONS)[number];
 

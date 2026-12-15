@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { newLeadAlert } from "@/lib/email-templates";
 import { getTenant } from "@/lib/getTenant";
+import { parseNotificationSettings } from "@/lib/json";
 import { createInquiryRateLimiter } from "@/lib/rate-limit";
 import { dispatchWebhook } from "@/lib/webhook";
 
@@ -91,11 +92,13 @@ async function notifyAgent(
     .select({ name: user.name, email: user.email, notifications: user.notifications })
     .from(teamMember)
     .leftJoin(user, eq(teamMember.userId, user.id))
-    .where(eq(teamMember.id, listingData.agentId))
+    .where(
+      and(eq(teamMember.id, listingData.agentId), eq(teamMember.tenantId, listingData.tenantId)),
+    )
     .limit(1);
   if (!agent?.email) return;
   // Older users may have no stored preferences — default to sending.
-  if (agent.notifications?.emailNewLead === false) return;
+  if (parseNotificationSettings(agent.notifications).emailNewLead === false) return;
 
   await sendEmail({
     to: agent.email,

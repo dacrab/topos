@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import type { z } from "zod";
@@ -49,7 +49,7 @@ async function ensureTeamMember(userId: string, tenantId: string): Promise<void>
   const [existingMember] = await db
     .select()
     .from(teamMember)
-    .where(eq(teamMember.userId, userId))
+    .where(and(eq(teamMember.userId, userId), eq(teamMember.tenantId, tenantId)))
     .limit(1);
   if (!existingMember) {
     await db.insert(teamMember).values({ userId, tenantId, role: "owner" });

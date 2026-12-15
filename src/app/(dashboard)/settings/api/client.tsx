@@ -25,14 +25,10 @@ export function ApiSettingsClient({ keys, hooks, events }: Props) {
   const t = useTranslations("ApiSettings");
   const [newKey, setNewKey] = useState<string | null>(null);
   const { run, isPending } = useFormAction((result) => {
-    if (
-      result.success &&
-      typeof result.data === "object" &&
-      result.data !== null &&
-      "key" in result.data
-    ) {
-      const data = result.data as { key: string } | undefined;
-      if (data?.key) setNewKey(data.key);
+    if (result.success && typeof result.data === "object" && result.data !== null) {
+      if ("key" in result.data && typeof result.data.key === "string") {
+        setNewKey(result.data.key);
+      }
     }
   });
 

@@ -6,18 +6,34 @@
  * used (see `lib/r2.ts`, `lib/polar.ts`, `lib/email.ts`).
  */
 
+import type { ZodType } from "zod";
+import { appUrlSchema, rootDomainSchema, supportEmailSchema } from "./env";
+
 export const APP_CONFIG = {
   name: "Topos",
-  domain: process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000",
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "support@example.com",
 } as const;
 
+function parsePublic<T>(schema: ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new Error(result.error.issues[0]?.message ?? "invalid environment");
+  return result.data;
+}
+
+function rootDomain(): string {
+  return parsePublic(rootDomainSchema, process.env.NEXT_PUBLIC_ROOT_DOMAIN);
+}
+
 export function rootDomainWithoutPort(): string {
-  return APP_CONFIG.domain.replace(/:\d+$/, "");
+  return rootDomain().replace(/:\d+$/, "");
 }
 
 export function appUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? `https://${rootDomainWithoutPort()}`;
+  const configured = parsePublic(appUrlSchema, process.env.NEXT_PUBLIC_APP_URL);
+  return configured ?? `https://${rootDomainWithoutPort()}`;
+}
+
+export function supportEmail(): string {
+  return parsePublic(supportEmailSchema, process.env.NEXT_PUBLIC_SUPPORT_EMAIL);
 }
 
 // ── Uploads ────────────────────────────────────────────────────────────────

@@ -4,6 +4,7 @@ import { Webhook } from "standardwebhooks";
 import { z } from "zod";
 import { tenant } from "@/db/schema";
 import { db } from "@/lib/db";
+import { polarWebhookEnv } from "@/lib/env";
 import { getPlan, PLANS } from "@/lib/plans";
 
 type WebhookHeaders = {
@@ -55,14 +56,14 @@ type SubscriptionEventData = z.infer<typeof subscriptionDataSchema>;
 const handledEventTypes = new Set<string>(polarEventSchema.options.map((o) => o.shape.type.value));
 
 function extractTenantId(eventData: SubscriptionEventData): string | null {
-  return eventData.customer_metadata?.tenant_id ?? null;
+  return eventData.customer_metadata?.["tenant_id"] ?? null;
 }
 
 async function handleCheckoutEvent(eventData: CheckoutEventData) {
   if (eventData.status !== "succeeded") return;
   const meta = eventData.customer_metadata ?? {};
-  const tenantId = meta.tenant_id;
-  const planId = meta.plan_id;
+  const tenantId = meta["tenant_id"];
+  const planId = meta["plan_id"];
   if (!tenantId) return;
 
   // Metadata is written by us at checkout creation, but resolve it through the
@@ -121,7 +122,12 @@ async function handleSubscriptionCanceled(eventData: SubscriptionEventData) {
 }
 
 export async function POST(req: Request) {
-  const secret = process.env.POLAR_WEBHOOK_SECRET;
+  let secret: string | undefined;
+  try {
+    secret = polarWebhookEnv().POLAR_WEBHOOK_SECRET;
+  } catch {
+    return NextResponse.json({ error: "Service not configured" }, { status: 500 });
+  }
   if (!secret) {
     return NextResponse.json({ error: "Service not configured" }, { status: 500 });
   }

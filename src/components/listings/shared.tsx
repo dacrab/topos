@@ -2,19 +2,19 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ListingSelect } from "@/db/schema";
+import { parseListingAddress, parseListingFeatures } from "@/lib/json";
 import { LISTING_STATUS_LABELS, labelKey } from "@/lib/labels";
 import type { ListingAddress, ListingFeatures } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 // The json columns are unconstrained at the DB level, so rows written before a
-// field existed (or by an older client) can be partial. Returning a partial
-// shape keeps callers honest instead of asserting fields are present.
+// field existed (or by an older client) can be partial or malformed.
 export function getFeatures(listing: ListingSelect): Partial<ListingFeatures> {
-  return listing.features ?? {};
+  return parseListingFeatures(listing.features);
 }
 
 export function getAddress(listing: ListingSelect): Partial<ListingAddress> {
-  return listing.address ?? {};
+  return parseListingAddress(listing.address);
 }
 
 export function getAmenities(listing: ListingSelect): string[] {

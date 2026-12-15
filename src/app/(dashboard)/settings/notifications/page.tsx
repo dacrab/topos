@@ -5,6 +5,7 @@ import { SectionHeader } from "@/components/ui/page";
 import { user } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
+import { parseNotificationSettings } from "@/lib/json";
 import type { NotificationSettings } from "@/lib/types";
 
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
@@ -23,7 +24,7 @@ export default async function NotificationsSettingsPage() {
 
   const settings: NotificationSettings = {
     ...DEFAULT_NOTIFICATIONS,
-    ...(existingSettings?.notifications ?? {}),
+    ...parseNotificationSettings(existingSettings?.notifications),
   };
 
   return (

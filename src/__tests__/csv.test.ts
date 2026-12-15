@@ -15,12 +15,12 @@ describe("parseContactsCsv", () => {
   it("keeps newlines inside quoted fields", () => {
     const records = parseContactsCsv('First Name,Source\r\nAda,"line one\nline two"');
 
-    expect(records[0]?.source).toBe("line one\nline two");
+    expect(records[0]?.["source"]).toBe("line one\nline two");
   });
 
   it("handles escaped quotes", () => {
     const records = parseContactsCsv('First Name,Source\r\nAda,"said ""hello"""');
 
-    expect(records[0]?.source).toBe('said "hello"');
+    expect(records[0]?.["source"]).toBe('said "hello"');
   });
 });

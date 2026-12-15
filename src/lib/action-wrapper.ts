@@ -6,6 +6,7 @@ import { cache } from "react";
 import { teamMember, tenant, user } from "@/db/schema";
 import { ADMIN_ROLES, isTeamRole } from "./config";
 import { db } from "./db";
+import { parseTenantRow } from "./json";
 import type { ActionResult } from "./types";
 import { deriveDisplayName } from "./utils";
 
@@ -38,7 +39,7 @@ const getCurrentTenant = cache(async (userId: string): Promise<TenantRow> => {
       .from(tenant)
       .where(eq(tenant.id, existingUser.tenantId))
       .limit(1);
-    if (existingTenant) return existingTenant;
+    if (existingTenant) return parseTenantRow(existingTenant);
   }
 
   throw new Error("No tenant found");

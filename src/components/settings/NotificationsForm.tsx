@@ -64,25 +64,25 @@ export function NotificationsForm({ settings, userEmail, tenantName }: Notificat
             name="emailNewLead"
             label={t("newLead")}
             description={t("newLeadDesc")}
-            defaultChecked={settings.emailNewLead ?? false}
+            defaultChecked={settings.emailNewLead}
           />
           <ToggleItem
             name="emailNewOffer"
             label={t("newOffer")}
             description={t("newOfferDesc")}
-            defaultChecked={settings.emailNewOffer ?? false}
+            defaultChecked={settings.emailNewOffer}
           />
           <ToggleItem
             name="emailListingUpdate"
             label={t("listingUpdates")}
             description={t("listingUpdatesDesc")}
-            defaultChecked={settings.emailListingUpdate ?? false}
+            defaultChecked={settings.emailListingUpdate}
           />
           <ToggleItem
             name="emailWeeklyDigest"
             label={t("weeklyDigest")}
             description={t("weeklyDigestDesc")}
-            defaultChecked={settings.emailWeeklyDigest ?? false}
+            defaultChecked={settings.emailWeeklyDigest}
           />
         </div>
       </FormSection>
@@ -96,7 +96,7 @@ export function NotificationsForm({ settings, userEmail, tenantName }: Notificat
           name="marketingEmails"
           label={t("marketingEmails")}
           description={t("marketingEmailsDesc")}
-          defaultChecked={settings.marketingEmails ?? false}
+          defaultChecked={settings.marketingEmails}
         />
       </FormSection>
 

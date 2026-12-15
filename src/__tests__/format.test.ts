@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCurrency, formatDate, formatTime } from "@/lib/format";
+import { formatCurrency, formatDate, formatDateTime, formatTime } from "@/lib/format";
 
 describe("formatCurrency", () => {
   it("formats with euro symbol", () => {
@@ -74,5 +74,13 @@ describe("formatTime", () => {
 
   it("returns an em dash for invalid dates", () => {
     expect(formatTime("not-a-date")).toBe("—");
+  });
+});
+
+describe("formatDateTime", () => {
+  it("formats a date and time, or returns an em dash for invalid dates", () => {
+    const d = new Date(2024, 0, 15, 14, 30);
+    expect(formatDateTime(d, "en-US")).toContain("2024");
+    expect(formatDateTime("not-a-date")).toBe("—");
   });
 });

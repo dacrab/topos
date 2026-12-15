@@ -53,8 +53,14 @@ export default function OnboardingPage() {
 
   const handleNext = () => {
     if (step === "agency") {
-      if (!form.agencyName.trim()) return toast.error(t("agencyNameRequired"));
-      if (!form.slug.trim()) return toast.error(t("slugRequired"));
+      if (!form.agencyName.trim()) {
+        toast.error(t("agencyNameRequired"));
+        return;
+      }
+      if (!form.slug.trim()) {
+        toast.error(t("slugRequired"));
+        return;
+      }
       setStep("office");
     } else {
       submit(form);

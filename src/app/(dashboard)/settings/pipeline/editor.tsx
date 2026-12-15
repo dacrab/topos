@@ -22,13 +22,15 @@ export function PipelineEditor({
   const [isPending, startTransition] = useTransition();
 
   const swap = (a: number, b: number) => {
-    setStages((prev) =>
-      prev.map((s, idx) => {
-        if (idx === a) return { ...prev[b], order: a } as { name: string; order: number };
-        if (idx === b) return { ...prev[a], order: b } as { name: string; order: number };
-        return s;
-      }),
-    );
+    setStages((prev) => {
+      const first = prev[a];
+      const second = prev[b];
+      if (!(first && second)) return prev;
+      const next = [...prev];
+      next[a] = { ...second, order: a };
+      next[b] = { ...first, order: b };
+      return next;
+    });
   };
 
   const moveUp = (i: number) => {

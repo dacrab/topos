@@ -4,7 +4,6 @@ import { Upload, X } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { ReactElement } from "react";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createListing } from "@/app/(dashboard)/actions";
@@ -23,7 +22,7 @@ import { uploadFile, validateImage } from "@/lib/upload";
 
 const SECTION_TITLE = "border-b border-border pb-2 meta-caps text-muted-foreground";
 
-export function NewListingDialog({ trigger }: { trigger?: ReactElement }) {
+export function NewListingDialog() {
   const t = useTranslations("Listings");
   const tc = useTranslations("Common");
   const router = useRouter();
@@ -107,11 +106,7 @@ export function NewListingDialog({ trigger }: { trigger?: ReactElement }) {
         setOpen(next);
       }}
     >
-      {trigger ? (
-        <DialogTrigger render={trigger} />
-      ) : (
-        <DialogTrigger className="btn-primary btn-sm">{tc("newListing")}</DialogTrigger>
-      )}
+      <DialogTrigger className="btn-primary btn-sm">{tc("newListing")}</DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto p-0 sm:max-w-[900px]">
         <div className="border-b-2 border-foreground/85 px-6 py-5">
           <p className="meta-caps text-accent">01 / {tc("listings")}</p>

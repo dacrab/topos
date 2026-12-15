@@ -8,5 +8,14 @@
   ],
   "project": ["src/**/*.{ts,tsx}", "src/**/*.css"],
   "ignoreDependencies": [],
-  "ignoreBinaries": ["doppler"]
+  "ignoreBinaries": ["doppler"],
+  "rules": {
+    "files": "error",
+    "dependencies": "error",
+    "devDependencies": "error",
+    "unlisted": "error",
+    "exports": "error",
+    "types": "error",
+    "duplicates": "error"
+  }
 }

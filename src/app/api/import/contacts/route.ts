@@ -20,14 +20,15 @@ const contactRowSchema = z.object({
 });
 
 function rowFromCsv(raw: CsvRecord, tenantId: string): typeof contact.$inferInsert | string {
-  if (!(raw.firstname || raw.first_name)) return "missing firstName";
+  const firstName = raw["firstname"] || raw["first_name"];
+  if (!firstName) return "missing firstName";
   const parsed = contactRowSchema.safeParse({
-    firstName: raw.firstname || raw.first_name,
-    lastName: raw.lastname || raw.last_name || undefined,
-    email: raw.email || undefined,
-    phone: raw.phone || undefined,
-    type: raw.type || "LEAD",
-    source: raw.source || "csv_import",
+    firstName,
+    lastName: raw["lastname"] || raw["last_name"] || undefined,
+    email: raw["email"] || undefined,
+    phone: raw["phone"] || undefined,
+    type: raw["type"] || "LEAD",
+    source: raw["source"] || "csv_import",
   });
   if (!parsed.success) return parsed.error.issues[0]?.message ?? "invalid data";
   return { ...parsed.data, tenantId };

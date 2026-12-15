@@ -14,7 +14,7 @@ import { validationError } from "@/lib/validation";
 const commissionSchema = z.object({
   dealId: z.string().min(1),
   agentId: z.string().min(1),
-  amount: z.number().optional(),
+  amount: z.number().nonnegative().optional(),
   type: z.enum(COMMISSION_TYPES),
 });
 

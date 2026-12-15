@@ -27,7 +27,7 @@ export function ProfileForm({ currentUser }: ProfileFormProps) {
   const t = useTranslations("Profile");
   const tt = useTranslations("Team");
   const locale = useLocale();
-  const image = useImageUpload(currentUser?.image, "user");
+  const image = useImageUpload(currentUser.image, "user");
   const { isPending, run } = useFormAction();
 
   const handleSubmit = run(updateProfile, {
@@ -51,7 +51,7 @@ export function ProfileForm({ currentUser }: ProfileFormProps) {
           disabled={isPending}
           fallback={
             <div className="flex h-20 w-20 items-center justify-center border border-border bg-secondary font-display text-2xl text-foreground">
-              {currentUser?.name?.charAt(0).toUpperCase() || "U"}
+              {currentUser.name?.charAt(0).toUpperCase() || "U"}
             </div>
           }
         />
@@ -61,22 +61,16 @@ export function ProfileForm({ currentUser }: ProfileFormProps) {
             id="name"
             name="name"
             required
-            defaultValue={currentUser?.name ?? ""}
+            defaultValue={currentUser.name ?? ""}
             placeholder={t("namePlaceholder")}
           />
         </FormField>
 
         <FormField id="email" label={t("emailAddress")} hint={t("emailHint")}>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            disabled
-            defaultValue={currentUser?.email ?? ""}
-          />
+          <Input id="email" name="email" type="email" disabled defaultValue={currentUser.email} />
         </FormField>
 
-        {currentUser?.teamRole && (
+        {currentUser.teamRole && (
           <FormField id="role" label={t("role")}>
             <Input
               id="role"
@@ -97,15 +91,11 @@ export function ProfileForm({ currentUser }: ProfileFormProps) {
         <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div className="border border-border px-4 py-3">
             <span className="micro-caps text-muted-foreground">{t("memberSince")}</span>
-            <p className="mt-1 text-sm tabular-nums">
-              {currentUser ? formatDate(currentUser.createdAt, locale) : ""}
-            </p>
+            <p className="mt-1 text-sm tabular-nums">{formatDate(currentUser.createdAt, locale)}</p>
           </div>
           <div className="border border-border px-4 py-3">
             <span className="micro-caps text-muted-foreground">{t("lastUpdated")}</span>
-            <p className="mt-1 text-sm tabular-nums">
-              {currentUser ? formatDate(currentUser.updatedAt, locale) : ""}
-            </p>
+            <p className="mt-1 text-sm tabular-nums">{formatDate(currentUser.updatedAt, locale)}</p>
           </div>
         </div>
       </FormSection>

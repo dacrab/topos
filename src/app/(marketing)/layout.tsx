@@ -6,14 +6,14 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/common/Logo";
 import { MarketingHeader } from "@/components/common/MarketingHeader";
 import { ThemeControls } from "@/components/ui/mode-toggle";
-import { APP_CONFIG } from "@/lib/config";
+import { APP_CONFIG, supportEmail } from "@/lib/config";
 
 const FOOTER_LINKS = [
   { href: "/#platform", labelKey: "platform" },
   { href: "/#plans", labelKey: "plans" },
   { href: "/privacy", labelKey: "privacy" },
   { href: "/terms", labelKey: "terms" },
-  { href: `mailto:${APP_CONFIG.supportEmail}`, labelKey: "contact" },
+  { href: `mailto:${supportEmail()}`, labelKey: "contact" },
 ] as const;
 
 export default async function MarketingLayout({ children }: { children: ReactNode }) {

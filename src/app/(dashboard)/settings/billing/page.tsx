@@ -57,6 +57,8 @@ export default async function BillingSettingsPage() {
 
   const percent = (used: number, limit: number) =>
     limit === -1 ? undefined : Math.round((used / limit) * 100);
+  const listingsProgress = percent(listingsUsed, listingsLimit);
+  const membersProgress = percent(membersUsed, membersLimit);
 
   return (
     <div className="space-y-8">
@@ -87,16 +89,12 @@ export default async function BillingSettingsPage() {
           <UsageStat
             label={t("listingsUsed")}
             value={`${listingsUsed} / ${listingsLimit === -1 ? "∞" : listingsLimit}`}
-            {...(percent(listingsUsed, listingsLimit) !== undefined
-              ? { progress: percent(listingsUsed, listingsLimit) }
-              : {})}
+            progress={listingsProgress}
           />
           <UsageStat
             label={t("teamMembers")}
             value={`${membersUsed} / ${membersLimit === -1 ? "∞" : membersLimit}`}
-            {...(percent(membersUsed, membersLimit) !== undefined
-              ? { progress: percent(membersUsed, membersLimit) }
-              : {})}
+            progress={membersProgress}
           />
           <UsageStat label={t("billingCycle")} value={t("monthly")} />
           <UsageStat

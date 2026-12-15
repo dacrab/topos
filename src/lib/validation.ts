@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LISTING_STATUSES, TEAM_ROLES } from "./config";
+import { CSS_LENGTH, HEX_COLOR } from "./css-validation";
 import type { ActionResult } from "./types";
 
 export function validationError(error: z.ZodError): ActionResult {
@@ -17,7 +18,24 @@ const httpUrl = z
 
 const optionalHttpUrl = z.union([httpUrl, z.literal(""), z.null()]).optional();
 
-const listingFeaturesSchema = z.object({
+export const tenantBrandingSchema = z.object({
+  primary: z.string().nullable().optional(),
+  darkPrimary: z.string().nullable().optional(),
+  accent: z.string().nullable().optional(),
+  darkAccent: z.string().nullable().optional(),
+  radius: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  website: optionalHttpUrl,
+  address: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  socialFacebook: optionalHttpUrl,
+  socialInstagram: optionalHttpUrl,
+  socialTwitter: optionalHttpUrl,
+  socialLinkedin: optionalHttpUrl,
+});
+
+export const listingFeaturesSchema = z.object({
   beds: z.number().int().min(0).nullable().default(null),
   baths: z.number().int().min(0).nullable().default(null),
   sqft: z.number().int().min(0).nullable().default(null),
@@ -33,7 +51,7 @@ const listingFeaturesSchema = z.object({
   amenities: z.array(z.string()).default([]),
 });
 
-const listingAddressSchema = z.object({
+export const listingAddressSchema = z.object({
   street: z.string().nullable().default(null),
   city: z.string().nullable().default(null),
   area: z.string().nullable().default(null),
@@ -76,11 +94,11 @@ export const updateMemberRoleSchema = z.object({
 export const updateBrandingSchema = z.object({
   name: z.string().min(1).optional(),
   logoUrl: optionalHttpUrl,
-  primary: z.string().optional(),
-  darkPrimary: z.string().optional(),
-  accent: z.string().optional(),
-  darkAccent: z.string().optional(),
-  radius: z.string().optional(),
+  primary: z.string().trim().regex(HEX_COLOR, "Invalid color").optional(),
+  darkPrimary: z.string().trim().regex(HEX_COLOR, "Invalid color").optional(),
+  accent: z.string().trim().regex(HEX_COLOR, "Invalid color").optional(),
+  darkAccent: z.string().trim().regex(HEX_COLOR, "Invalid color").optional(),
+  radius: z.string().trim().regex(CSS_LENGTH, "Invalid length").optional(),
 });
 
 export const updateCompanySchema = z.object({
@@ -107,7 +125,7 @@ export const updateCompanySchema = z.object({
 });
 
 export const onboardingSchema = z.object({
-  agencyName: z.string().min(1, "Agency name is required"),
+  agencyName: z.string().trim().min(1, "Agency name is required"),
   slug: z
     .string()
     .min(1)

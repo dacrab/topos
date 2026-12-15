@@ -187,6 +187,22 @@ describe("updateBrandingSchema", () => {
     const data = updateBrandingSchema.parse({ logoUrl: "" });
     expect(data.logoUrl).toBe("");
   });
+
+  it("rejects malformed colors and lengths at the server boundary", () => {
+    expect(() => updateBrandingSchema.parse({ primary: "red" })).toThrow("Invalid color");
+    expect(() => updateBrandingSchema.parse({ accent: "#000000;color:red" })).toThrow(
+      "Invalid color",
+    );
+    expect(() => updateBrandingSchema.parse({ radius: "12px; display:none" })).toThrow(
+      "Invalid length",
+    );
+  });
+
+  it("trims valid colors and lengths", () => {
+    const data = updateBrandingSchema.parse({ primary: "  #000000  ", radius: " 8px " });
+    expect(data.primary).toBe("#000000");
+    expect(data.radius).toBe("8px");
+  });
 });
 
 describe("onboardingSchema", () => {

@@ -4,9 +4,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { user } from "@/db/schema";
 import { db } from "@/lib/db";
+import { clerkWebhookEnv } from "@/lib/env";
 import { deriveDisplayName } from "@/lib/utils";
-
-const webhookSecret = process.env.CLERK_WEBHOOK_SECRET;
 
 const clerkUserSchema = z.object({
   id: z.string().min(1),
@@ -67,6 +66,12 @@ async function upsertClerkUser(data: ClerkUser): Promise<void> {
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  let webhookSecret: string | undefined;
+  try {
+    webhookSecret = clerkWebhookEnv().CLERK_WEBHOOK_SECRET;
+  } catch {
+    return NextResponse.json({ error: "Service not configured" }, { status: 500 });
+  }
   if (!webhookSecret) {
     return NextResponse.json({ error: "Service not configured" }, { status: 500 });
   }
