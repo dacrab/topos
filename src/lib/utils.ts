@@ -11,6 +11,12 @@ export function cn(...inputs: ClassNameValue[]) {
   return twMerge(inputs);
 }
 
+export function definedFields<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, entry]) => entry !== undefined),
+  ) as Partial<T>;
+}
+
 export function getInitials(name: string | null | undefined, email: string): string {
   if (name) {
     return name

@@ -1,7 +1,8 @@
 import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ListingSelect } from "@/db/schema";
+import type { ListingStatus } from "@/lib/config";
 import { parseListingAddress, parseListingFeatures } from "@/lib/json";
 import { LISTING_STATUS_LABELS, labelKey } from "@/lib/labels";
 import type { ListingAddress, ListingFeatures } from "@/lib/types";
@@ -121,6 +122,12 @@ export function LocationGrid({
   );
 }
 
+export const LISTING_STATUS_VARIANTS = {
+  PUBLISHED: "success",
+  DRAFT: "warning",
+  ARCHIVED: "default",
+} as const satisfies Record<ListingStatus, BadgeVariant>;
+
 export function StatusBadges({
   status,
   listingType,
@@ -132,7 +139,7 @@ export function StatusBadges({
 }) {
   return (
     <div className="flex gap-2">
-      <Badge variant={status === "PUBLISHED" ? "success" : "default"}>
+      <Badge variant={LISTING_STATUS_VARIANTS[status as ListingStatus] ?? "default"}>
         {t(labelKey(LISTING_STATUS_LABELS, status))}
       </Badge>
       {listingType && (

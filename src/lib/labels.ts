@@ -54,3 +54,11 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
 export function labelKey(labels: Record<string, string>, value: string): string {
   return labels[value] ?? value;
 }
+
+export function labelOptions<T extends string>(
+  values: readonly T[],
+  labels: Record<string, string>,
+  t: (key: string) => string,
+): { value: T; label: string }[] {
+  return values.map((value) => ({ value, label: t(labelKey(labels, value)) }));
+}

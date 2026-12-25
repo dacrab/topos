@@ -1,6 +1,5 @@
 import { count, desc, eq } from "drizzle-orm";
 import { ScrollText } from "lucide-react";
-import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Pagination } from "@/components/pagination";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -10,13 +9,10 @@ import { requireTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { AUDIT_ACTION_LABELS, labelKey } from "@/lib/labels";
+import { pageMetadata } from "@/lib/metadata";
+import { PAGE_SIZE, pageParams } from "@/lib/pagination";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Audit");
-  return { title: t("title") };
-}
-
-const PAGE_SIZE = 20;
+export const generateMetadata = () => pageMetadata("Audit");
 
 const ACTION_VARIANTS: Record<string, BadgeVariant> = {
   CREATE: "success",
@@ -33,8 +29,7 @@ export default async function AuditLogPage({
   const locale = await getLocale();
   const { tenantId } = await requireTenant();
   const { page } = await searchParams;
-  const currentPage = Math.max(1, Number(page) || 1);
-  const offset = (currentPage - 1) * PAGE_SIZE;
+  const { currentPage, offset } = pageParams(page);
 
   const [entries, [totalRow]] = await Promise.all([
     db

@@ -1,32 +1,29 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { createAppointment } from "@/app/(dashboard)/appointments/actions";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Label } from "@/components/ui/form";
 import { InlineForm } from "@/components/ui/inline-form";
 import { Input } from "@/components/ui/input";
 import { APPOINTMENT_TYPES, RECURRENCE_OPTIONS } from "@/lib/config";
-import { APPOINTMENT_TYPE_LABELS, labelKey, RECURRENCE_LABELS } from "@/lib/labels";
+import { APPOINTMENT_TYPE_LABELS, labelOptions, RECURRENCE_LABELS } from "@/lib/labels";
 import { isOneOf } from "@/lib/utils";
 
 export function NewAppointmentForm() {
   const t = useTranslations("Appointments");
 
-  async function handleSubmit(formData: FormData) {
+  function handleSubmit(formData: FormData) {
     const type = formData.get("type")?.toString();
     const recurrence = formData.get("recurrence")?.toString() || null;
-    const data = {
+    return createAppointment({
       title: formData.get("title")?.toString() ?? "",
       type: isOneOf(APPOINTMENT_TYPES, type) ? type : "viewing",
       startAt: new Date(formData.get("startAt")?.toString() ?? ""),
       endAt: new Date(formData.get("endAt")?.toString() ?? ""),
       notes: formData.get("notes")?.toString() || null,
       recurrence: isOneOf(RECURRENCE_OPTIONS, recurrence) ? recurrence : null,
-    };
-    const result = await createAppointment(data);
-    toast[result.success ? "success" : "error"](result.message);
+    });
   }
 
   return (
@@ -47,10 +44,7 @@ export function NewAppointmentForm() {
           <Dropdown
             name="type"
             defaultValue="viewing"
-            options={APPOINTMENT_TYPES.map((type) => ({
-              value: type,
-              label: t(labelKey(APPOINTMENT_TYPE_LABELS, type)),
-            }))}
+            options={labelOptions(APPOINTMENT_TYPES, APPOINTMENT_TYPE_LABELS, t)}
           />
         </div>
       </div>
@@ -72,10 +66,7 @@ export function NewAppointmentForm() {
             placeholder={t("oneTime")}
             options={[
               { value: "", label: t("oneTime") },
-              ...RECURRENCE_OPTIONS.map((value) => ({
-                value,
-                label: t(labelKey(RECURRENCE_LABELS, value)),
-              })),
+              ...labelOptions(RECURRENCE_OPTIONS, RECURRENCE_LABELS, t),
             ]}
           />
         </div>

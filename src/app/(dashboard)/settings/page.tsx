@@ -1,33 +1,25 @@
-import { and, eq } from "drizzle-orm";
-import type { Metadata } from "next";
+import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "@/components/settings/ProfileForm";
 import { SectionHeader } from "@/components/ui/page";
-import { teamMember, user } from "@/db/schema";
-import { requireTenant } from "@/lib/action-wrapper";
+import { user } from "@/db/schema";
+import { getMembership, requireTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
+import { pageMetadata } from "@/lib/metadata";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Settings");
-  return { title: t("title") };
-}
+export const generateMetadata = () => pageMetadata("Settings");
 
 export default async function ProfileSettingsPage() {
   const t = await getTranslations("Settings");
   const { userId, tenantId } = await requireTenant();
 
-  const [currentUserRow, memberRow] = await Promise.all([
+  const [currentUserRow, member] = await Promise.all([
     db.select().from(user).where(eq(user.id, userId)).limit(1),
-    db
-      .select()
-      .from(teamMember)
-      .where(and(eq(teamMember.userId, userId), eq(teamMember.tenantId, tenantId)))
-      .limit(1),
+    getMembership(userId, tenantId),
   ]);
 
   const currentUser = currentUserRow[0];
-  const member = memberRow[0];
 
   if (!currentUser) notFound();
 

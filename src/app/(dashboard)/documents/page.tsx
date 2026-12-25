@@ -7,7 +7,6 @@ import {
   FileText,
   Image as ImageIcon,
 } from "lucide-react";
-import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DocumentPreview } from "@/components/dashboard/DocumentPreview";
 import { UploadDocumentForm } from "@/components/dashboard/UploadDocumentForm";
@@ -20,11 +19,9 @@ import { db } from "@/lib/db";
 import { type FileKind, fileKind, formatFileSize } from "@/lib/files";
 import { formatDate } from "@/lib/format";
 import { DOCUMENT_TYPE_LABELS, labelKey } from "@/lib/labels";
+import { pageMetadata } from "@/lib/metadata";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Documents");
-  return { title: t("title") };
-}
+export const generateMetadata = () => pageMetadata("Documents");
 
 const FILE_ICONS = {
   image: ImageIcon,

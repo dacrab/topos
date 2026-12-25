@@ -1,14 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { createCommission } from "@/app/(dashboard)/commissions/actions";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Label } from "@/components/ui/form";
 import { InlineForm } from "@/components/ui/inline-form";
 import { Input } from "@/components/ui/input";
 import { COMMISSION_TYPES } from "@/lib/config";
-import { COMMISSION_TYPE_LABELS, labelKey } from "@/lib/labels";
+import { COMMISSION_TYPE_LABELS, labelOptions } from "@/lib/labels";
 import { isOneOf } from "@/lib/utils";
 
 type Option = { value: string; label: string };
@@ -16,16 +15,14 @@ type Option = { value: string; label: string };
 export function NewCommissionForm({ deals, agents }: { deals: Option[]; agents: Option[] }) {
   const t = useTranslations("Commissions");
 
-  async function handleSubmit(formData: FormData) {
+  function handleSubmit(formData: FormData) {
     const type = formData.get("type")?.toString();
-    const data = {
+    return createCommission({
       dealId: formData.get("dealId")?.toString() ?? "",
       agentId: formData.get("agentId")?.toString() ?? "",
       amount: Number(formData.get("amount")) || 0,
       type: isOneOf(COMMISSION_TYPES, type) ? type : "listing_side",
-    };
-    const result = await createCommission(data);
-    toast[result.success ? "success" : "error"](result.message);
+    });
   }
 
   return (
@@ -56,10 +53,7 @@ export function NewCommissionForm({ deals, agents }: { deals: Option[]; agents: 
           <Dropdown
             name="type"
             defaultValue="listing_side"
-            options={COMMISSION_TYPES.map((type) => ({
-              value: type,
-              label: t(labelKey(COMMISSION_TYPE_LABELS, type)),
-            }))}
+            options={labelOptions(COMMISSION_TYPES, COMMISSION_TYPE_LABELS, t)}
           />
         </div>
       </div>

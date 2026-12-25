@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/v1/listings/route";
 import { apiKey, listing } from "@/db/schema";
+import { compileSql } from "./sql";
 
 type QueryInfo = {
   table: unknown;
@@ -16,10 +17,7 @@ const state = vi.hoisted(() => ({
   selectHandler: (_info: QueryInfo): unknown[] => [],
 }));
 
-vi.mock("@/lib/db", async () => {
-  const { PgDialect } = await import("drizzle-orm/pg-core");
-  const dialect = new PgDialect();
-
+vi.mock("@/lib/db", () => {
   return {
     db: {
       select: () => ({
@@ -28,11 +26,9 @@ vi.mock("@/lib/db", async () => {
           const execute = () => Promise.resolve(state.selectHandler(info));
           const query = {
             where(condition: unknown) {
-              const compiled = dialect.sqlToQuery(condition as never);
               info = {
                 table,
-                sql: compiled.sql,
-                params: compiled.params as unknown[],
+                ...compileSql(condition),
                 limit: info.limit,
                 offset: info.offset,
               };
@@ -54,13 +50,7 @@ vi.mock("@/lib/db", async () => {
       update: (table: unknown) => ({
         set: (values: unknown) => ({
           where: (condition: unknown) => {
-            const compiled = dialect.sqlToQuery(condition as never);
-            state.updates.push({
-              table,
-              values,
-              sql: compiled.sql,
-              params: compiled.params as unknown[],
-            });
+            state.updates.push({ table, values, ...compileSql(condition) });
             return Promise.resolve();
           },
         }),

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import type { z } from "zod";
 import { invitation, teamMember, tenant, user } from "@/db/schema";
-import { withTenant, withUser } from "@/lib/action-wrapper";
+import { getMembership, withTenant, withUser } from "@/lib/action-wrapper";
 import { appUrl } from "@/lib/config";
 import { db } from "@/lib/db";
 import { isConstraintViolation } from "@/lib/db-errors";
@@ -14,6 +14,7 @@ import { inviteEmailHtml } from "@/lib/email-templates";
 import { parseFormData } from "@/lib/form-parser";
 import { checkPlanLimit, planLimitMessage } from "@/lib/plans";
 import type { ActionResult, TenantBranding } from "@/lib/types";
+import { definedFields } from "@/lib/utils";
 import {
   inviteTeamMemberSchema,
   updateBrandingSchema,
@@ -150,12 +151,8 @@ export async function updateMemberRole(formData: FormData): Promise<ActionResult
       });
       if (!parsed.success) return validationError(parsed.error);
 
-      const [[callerMember], [targetMember]] = await Promise.all([
-        db
-          .select()
-          .from(teamMember)
-          .where(and(eq(teamMember.userId, userId), eq(teamMember.tenantId, tenantId)))
-          .limit(1),
+      const [callerMember, [targetMember]] = await Promise.all([
+        getMembership(userId, tenantId),
         db
           .select({ role: teamMember.role })
           .from(teamMember)
@@ -224,20 +221,6 @@ export async function cancelInvitation(formData: FormData): Promise<ActionResult
 
 type CompanyData = z.infer<typeof updateCompanySchema>;
 
-function companyBrandingPatch(data: CompanyData) {
-  return {
-    ...(data.phone !== undefined && { phone: data.phone }),
-    ...(data.companyEmail !== undefined && { email: data.companyEmail }),
-    ...(data.website !== undefined && { website: data.website }),
-    ...(data.address !== undefined && { address: data.address }),
-    ...(data.description !== undefined && { description: data.description }),
-    ...(data.socialFacebook !== undefined && { socialFacebook: data.socialFacebook }),
-    ...(data.socialInstagram !== undefined && { socialInstagram: data.socialInstagram }),
-    ...(data.socialTwitter !== undefined && { socialTwitter: data.socialTwitter }),
-    ...(data.socialLinkedin !== undefined && { socialLinkedin: data.socialLinkedin }),
-  };
-}
-
 function companyFormFields(formData: FormData): CompanyData {
   const { get } = parseFormData(formData);
   return {
@@ -280,7 +263,20 @@ export async function updateCompany(formData: FormData): Promise<ActionResult> {
             ...(typeof data.name === "string" && { name: data.name }),
             ...(typeof data.slug === "string" && { slug: data.slug }),
             customDomain: data.customDomain || null,
-            branding: { ...currentBranding, ...companyBrandingPatch(data) },
+            branding: {
+              ...currentBranding,
+              ...definedFields({
+                phone: data.phone,
+                email: data.companyEmail,
+                website: data.website,
+                address: data.address,
+                description: data.description,
+                socialFacebook: data.socialFacebook,
+                socialInstagram: data.socialInstagram,
+                socialTwitter: data.socialTwitter,
+                socialLinkedin: data.socialLinkedin,
+              }),
+            },
           })
           .where(eq(tenant.id, tenantId))
           .returning();
@@ -324,11 +320,13 @@ export async function updateBranding(formData: FormData): Promise<ActionResult> 
           ...(data.logoUrl !== undefined && { logoUrl: data.logoUrl }),
           branding: {
             ...currentBranding,
-            ...(data.primary !== undefined && { primary: data.primary }),
-            ...(data.darkPrimary !== undefined && { darkPrimary: data.darkPrimary }),
-            ...(data.accent !== undefined && { accent: data.accent }),
-            ...(data.darkAccent !== undefined && { darkAccent: data.darkAccent }),
-            ...(data.radius !== undefined && { radius: data.radius }),
+            ...definedFields({
+              primary: data.primary,
+              darkPrimary: data.darkPrimary,
+              accent: data.accent,
+              darkAccent: data.darkAccent,
+              radius: data.radius,
+            }),
           },
         })
         .where(eq(tenant.id, tenantId))

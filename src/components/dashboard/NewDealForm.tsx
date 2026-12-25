@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { createDeal } from "@/app/(dashboard)/deals/actions";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Label } from "@/components/ui/form";
@@ -12,16 +11,14 @@ export function NewDealForm({ stages }: { stages: { name: string; order: number 
   const t = useTranslations("Deals");
   const firstStage = stages[0]?.name ?? "new";
 
-  async function handleSubmit(formData: FormData) {
+  function handleSubmit(formData: FormData) {
     const price = Number(formData.get("price"));
-    const data = {
+    return createDeal({
       name: formData.get("name")?.toString() ?? "",
       stage: formData.get("stage")?.toString() ?? firstStage,
       status: "active" as const,
       price: Number.isFinite(price) && price > 0 ? price : undefined,
-    };
-    const result = await createDeal(data);
-    toast[result.success ? "success" : "error"](result.message);
+    });
   }
 
   return (

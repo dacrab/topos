@@ -1,6 +1,5 @@
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 import { Mail, Phone, Users } from "lucide-react";
-import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ImportContacts } from "@/components/dashboard/ImportContacts";
 import { SearchFilters } from "@/components/dashboard/SearchFilters";
@@ -12,14 +11,11 @@ import { requireTenant } from "@/lib/action-wrapper";
 import { CONTACT_TYPES, type ContactType } from "@/lib/config";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { pageMetadata } from "@/lib/metadata";
+import { PAGE_SIZE, pageParams } from "@/lib/pagination";
 import { getInitials, isOneOf } from "@/lib/utils";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Contacts");
-  return { title: t("title") };
-}
-
-const PAGE_SIZE = 20;
+export const generateMetadata = () => pageMetadata("Contacts");
 
 const TYPE_VARIANTS = {
   LEAD: "primary",
@@ -37,8 +33,7 @@ export default async function ContactsPage({
   const locale = await getLocale();
   const { tenantId } = await requireTenant();
   const { page, q, type } = await searchParams;
-  const currentPage = Math.max(1, Number(page) || 1);
-  const offset = (currentPage - 1) * PAGE_SIZE;
+  const { currentPage, offset } = pageParams(page);
 
   const conditions = [eq(contact.tenantId, tenantId)];
   if (q) {

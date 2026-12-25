@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatchWebhook } from "@/lib/webhook";
+import { compileSql } from "./sql";
 
 type QueryInfo = {
   sql: string;
@@ -17,19 +18,13 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => state.captureException(...args),
 }));
 
-vi.mock("@/lib/db", async () => {
-  const { PgDialect } = await import("drizzle-orm/pg-core");
-  const dialect = new PgDialect();
+vi.mock("@/lib/db", () => {
   return {
     db: {
       select: () => ({
         from: () => ({
           where: (condition: unknown) => {
-            const compiled = dialect.sqlToQuery(condition as never);
-            state.conditions.push({
-              sql: compiled.sql,
-              params: compiled.params as unknown[],
-            });
+            state.conditions.push(compileSql(condition));
             return Promise.resolve(state.hooks);
           },
         }),

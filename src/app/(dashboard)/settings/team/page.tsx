@@ -5,20 +5,16 @@ import { InvitationRow, InviteForm, MemberRow } from "@/components/settings/Team
 import { Badge } from "@/components/ui/badge";
 import { Panel, SectionHeader } from "@/components/ui/page";
 import { invitation, teamMember, user } from "@/db/schema";
-import { requireTenant } from "@/lib/action-wrapper";
-import { ADMIN_ROLES, isTeamRole } from "@/lib/config";
+import { getMembership, requireTenant } from "@/lib/action-wrapper";
+import { isAdminRole, isTeamRole } from "@/lib/config";
 import { db } from "@/lib/db";
 
 export default async function TeamSettingsPage() {
   const t = await getTranslations("Settings");
   const { userId, tenantId, tenant } = await requireTenant();
 
-  const [currentMemberRow, members, pendingInvitations] = await Promise.all([
-    db
-      .select()
-      .from(teamMember)
-      .where(and(eq(teamMember.userId, userId), eq(teamMember.tenantId, tenantId)))
-      .limit(1),
+  const [currentMember, members, pendingInvitations] = await Promise.all([
+    getMembership(userId, tenantId),
     db
       .select({
         member: teamMember,
@@ -39,9 +35,8 @@ export default async function TeamSettingsPage() {
       ),
   ]);
 
-  const currentMember = currentMemberRow[0];
   const role = isTeamRole(currentMember?.role) ? currentMember?.role : undefined;
-  const isAdmin = !!currentMember && !!role && ADMIN_ROLES.includes(role);
+  const isAdmin = isAdminRole(role);
 
   return (
     <div className="space-y-6">

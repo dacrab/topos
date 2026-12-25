@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/inquiry/route";
 import { listing, teamMember } from "@/db/schema";
+import { compileSql } from "./sql";
 
 type QueryInfo = {
   table: unknown;
@@ -37,10 +38,7 @@ vi.mock("@/lib/activity", () => ({
 vi.mock("@/lib/webhook", () => ({ dispatchWebhook: mocks.dispatchWebhook }));
 vi.mock("@/lib/email", () => ({ sendEmail: mocks.sendEmail }));
 
-vi.mock("@/lib/db", async () => {
-  const { PgDialect } = await import("drizzle-orm/pg-core");
-  const dialect = new PgDialect();
-
+vi.mock("@/lib/db", () => {
   function makeSelect(fields: unknown, table: unknown) {
     let joined = false;
     let info: QueryInfo | null = null;
@@ -50,11 +48,9 @@ vi.mock("@/lib/db", async () => {
         return query;
       },
       where(condition: unknown) {
-        const compiled = dialect.sqlToQuery(condition as never);
         info = {
           table,
-          sql: compiled.sql,
-          params: compiled.params as unknown[],
+          ...compileSql(condition),
           joined,
         };
         dbState.conditions.push(info);

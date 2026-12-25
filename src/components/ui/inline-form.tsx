@@ -6,10 +6,11 @@ import type { FormEvent, ReactNode } from "react";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import type { ActionResult } from "@/lib/types";
 
 type InlineFormProps = {
   trigger: ReactNode;
-  onSubmit: (formData: FormData) => Promise<void>;
+  onSubmit: (formData: FormData) => Promise<ActionResult | undefined>;
   onSuccess?: () => void;
   children: ReactNode;
   cancelLabel: string;
@@ -37,7 +38,12 @@ export function InlineForm({
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
-        await onSubmit(formData);
+        const result = await onSubmit(formData);
+        if (result && !result.success) {
+          toast.error(result.message);
+          return;
+        }
+        if (result) toast.success(result.message);
         formRef.current?.reset();
         setOpen(false);
         router.refresh();

@@ -1,6 +1,5 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { Building2, DollarSign, Home, UserPlus } from "lucide-react";
-import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ACTIVITY_ICONS } from "@/components/dashboard/activity-icons";
 import { ListingDetailDialog } from "@/components/listings/ListingDetailDialog";
@@ -13,11 +12,9 @@ import { activityValue } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { formatCurrency, formatDate, formatTime } from "@/lib/format";
 import { ACTIVITY_TYPE_LABELS, labelKey } from "@/lib/labels";
+import { pageMetadata } from "@/lib/metadata";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Dashboard");
-  return { title: t("title") };
-}
+export const generateMetadata = () => pageMetadata("Dashboard");
 
 type DashboardStats = {
   activeListings: number;

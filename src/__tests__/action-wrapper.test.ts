@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { teamMember, tenant, user } from "@/db/schema";
 import { requireTenant, withTenant, withUser } from "@/lib/action-wrapper";
+import { compileSql } from "./sql";
 
 const clerk = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -45,10 +46,7 @@ vi.mock("next/headers", () => ({
     }),
 }));
 
-vi.mock("@/lib/db", async () => {
-  const { PgDialect } = await import("drizzle-orm/pg-core");
-  const dialect = new PgDialect();
-
+vi.mock("@/lib/db", () => {
   function makeQuery(fields: unknown, table: unknown) {
     let joined = false;
     let info: QueryInfo | null = null;
@@ -62,12 +60,10 @@ vi.mock("@/lib/db", async () => {
         return query;
       },
       where(condition: unknown) {
-        const compiled = dialect.sqlToQuery(condition as never);
         info = {
           table,
           fields,
-          sql: compiled.sql,
-          params: compiled.params as unknown[],
+          ...compileSql(condition),
           joined,
         };
         dbState.conditions.push(info);

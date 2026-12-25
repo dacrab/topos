@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { teamMember, tenant, user } from "@/db/schema";
-import { ADMIN_ROLES, isTeamRole } from "./config";
+import { isAdminRole, isTeamRole } from "./config";
 import { db } from "./db";
 import { parseTenantRow } from "./json";
 import type { ActionResult } from "./types";
@@ -12,12 +12,16 @@ import { deriveDisplayName } from "./utils";
 
 type TenantRow = typeof tenant.$inferSelect;
 
-async function ensureUserExists(id: string): Promise<void> {
-  const [existing] = await db.select().from(user).where(eq(user.id, id)).limit(1);
-  if (existing) return;
+async function findOrCreateUser(id: string): Promise<{ tenantId: string | null } | undefined> {
+  const [existing] = await db
+    .select({ tenantId: user.tenantId })
+    .from(user)
+    .where(eq(user.id, id))
+    .limit(1);
+  if (existing) return existing;
 
   const clerkUser = await currentUser();
-  if (!clerkUser) return;
+  if (!clerkUser) return undefined;
 
   const email = clerkUser.emailAddresses[0]?.emailAddress ?? "";
   const name = deriveDisplayName({
@@ -26,18 +30,17 @@ async function ensureUserExists(id: string): Promise<void> {
     email,
   });
   await db.insert(user).values({ id, email, name }).onConflictDoNothing({ target: user.id });
+  return { tenantId: null };
 }
 
 const getCurrentTenant = cache(async (userId: string): Promise<TenantRow> => {
-  await ensureUserExists(userId);
+  const dbUser = await findOrCreateUser(userId);
 
-  const [existingUser] = await db.select().from(user).where(eq(user.id, userId)).limit(1);
-
-  if (existingUser?.tenantId) {
+  if (dbUser?.tenantId) {
     const [existingTenant] = await db
       .select()
       .from(tenant)
-      .where(eq(tenant.id, existingUser.tenantId))
+      .where(eq(tenant.id, dbUser.tenantId))
       .limit(1);
     if (existingTenant) return parseTenantRow(existingTenant);
   }
@@ -56,6 +59,15 @@ function safeReturnTo(path: string | null): string {
     return "/dashboard";
   }
   return path;
+}
+
+export async function getMembership(userId: string, tenantId: string) {
+  const [member] = await db
+    .select()
+    .from(teamMember)
+    .where(and(eq(teamMember.userId, userId), eq(teamMember.tenantId, tenantId)))
+    .limit(1);
+  return member;
 }
 
 export async function requireTenant(): Promise<TenantCtx> {
@@ -104,13 +116,9 @@ export async function withTenant<T>(
     }
 
     if (opts?.admin) {
-      const [member] = await db
-        .select()
-        .from(teamMember)
-        .where(and(eq(teamMember.userId, userId), eq(teamMember.tenantId, tenantRow.id)))
-        .limit(1);
+      const member = await getMembership(userId, tenantRow.id);
       const role = isTeamRole(member?.role) ? member.role : undefined;
-      if (!(role && ADMIN_ROLES.includes(role))) {
+      if (!isAdminRole(role)) {
         return { success: false, message: "You don't have permission" };
       }
     }

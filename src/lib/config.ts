@@ -62,10 +62,14 @@ export type ContactType = (typeof CONTACT_TYPES)[number];
 
 export const TEAM_ROLES = ["owner", "admin", "agent", "viewer"] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
-export const ADMIN_ROLES: TeamRole[] = ["owner", "admin"];
+const ADMIN_ROLES: TeamRole[] = ["owner", "admin"];
 
 export function isTeamRole(role: string | undefined): role is TeamRole {
   return isOneOf(TEAM_ROLES, role);
+}
+
+export function isAdminRole(role: TeamRole | undefined): boolean {
+  return role !== undefined && ADMIN_ROLES.includes(role);
 }
 
 export const PROPERTY_TYPES = [

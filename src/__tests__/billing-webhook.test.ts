@@ -7,6 +7,7 @@ vi.hoisted(() => {
 
 import { POST } from "@/app/api/billing/webhook/route";
 import { tenant } from "@/db/schema";
+import { compileSql } from "./sql";
 
 type Update = {
   table: unknown;
@@ -32,21 +33,13 @@ vi.mock("standardwebhooks", () => ({
   },
 }));
 
-vi.mock("@/lib/db", async () => {
-  const { PgDialect } = await import("drizzle-orm/pg-core");
-  const dialect = new PgDialect();
+vi.mock("@/lib/db", () => {
   return {
     db: {
       update: (table: unknown) => ({
         set: (values: Record<string, unknown>) => ({
           where: (condition: unknown) => {
-            const compiled = dialect.sqlToQuery(condition as never);
-            state.updates.push({
-              table,
-              values,
-              sql: compiled.sql,
-              params: compiled.params as unknown[],
-            });
+            state.updates.push({ table, values, ...compileSql(condition) });
             return Promise.resolve();
           },
         }),

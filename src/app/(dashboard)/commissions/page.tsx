@@ -1,6 +1,5 @@
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { CheckCircle2, Wallet } from "lucide-react";
-import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { NewCommissionForm } from "@/components/dashboard/NewCommissionForm";
 import { Pagination } from "@/components/pagination";
@@ -12,14 +11,11 @@ import { requireTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { COMMISSION_STATUS_LABELS, COMMISSION_TYPE_LABELS, labelKey } from "@/lib/labels";
+import { pageMetadata } from "@/lib/metadata";
+import { PAGE_SIZE, pageParams } from "@/lib/pagination";
 import { getInitials } from "@/lib/utils";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Commissions");
-  return { title: t("title") };
-}
-
-const PAGE_SIZE = 20;
+export const generateMetadata = () => pageMetadata("Commissions");
 
 export default async function CommissionsPage({
   searchParams,
@@ -30,9 +26,7 @@ export default async function CommissionsPage({
   const locale = await getLocale();
   const { tenantId } = await requireTenant();
   const { page } = await searchParams;
-
-  const currentPage = Math.max(1, Number(page) || 1);
-  const offset = (currentPage - 1) * PAGE_SIZE;
+  const { currentPage, offset } = pageParams(page);
 
   const [commissions, [totalRow], dealRows, agentRows] = await Promise.all([
     db

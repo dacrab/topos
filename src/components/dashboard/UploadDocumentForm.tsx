@@ -2,21 +2,15 @@
 
 import { Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { uploadDocument } from "@/app/(dashboard)/documents/actions";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Label } from "@/components/ui/form";
 import { InlineForm } from "@/components/ui/inline-form";
 import { DOCUMENT_TYPES } from "@/lib/config";
-import { DOCUMENT_TYPE_LABELS, labelKey } from "@/lib/labels";
+import { DOCUMENT_TYPE_LABELS, labelOptions } from "@/lib/labels";
 
 export function UploadDocumentForm() {
   const t = useTranslations("Documents");
-
-  async function handleSubmit(formData: FormData) {
-    const result = await uploadDocument(formData);
-    toast[result.success ? "success" : "error"](result.message);
-  }
 
   return (
     <InlineForm
@@ -29,7 +23,7 @@ export function UploadDocumentForm() {
       cancelLabel={t("cancel")}
       submitLabel={t("upload")}
       submittingLabel={t("uploading")}
-      onSubmit={handleSubmit}
+      onSubmit={uploadDocument}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
@@ -41,10 +35,7 @@ export function UploadDocumentForm() {
           <Dropdown
             name="type"
             defaultValue="other"
-            options={DOCUMENT_TYPES.map((type) => ({
-              value: type,
-              label: t(labelKey(DOCUMENT_TYPE_LABELS, type)),
-            }))}
+            options={labelOptions(DOCUMENT_TYPES, DOCUMENT_TYPE_LABELS, t)}
           />
         </div>
       </div>

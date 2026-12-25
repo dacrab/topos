@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { contact, listing } from "@/db/schema";
 import { checkRefs, logActivity, logAudit } from "@/lib/activity";
+import { compileSql } from "./sql";
 
 type QueryInfo = {
   table: unknown;
@@ -20,20 +21,13 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => state.captureException(...args),
 }));
 
-vi.mock("@/lib/db", async () => {
-  const { PgDialect } = await import("drizzle-orm/pg-core");
-  const dialect = new PgDialect();
+vi.mock("@/lib/db", () => {
   return {
     db: {
       select: () => ({
         from: (table: unknown) => ({
           where: (condition: unknown) => {
-            const compiled = dialect.sqlToQuery(condition as never);
-            state.conditions.push({
-              table,
-              sql: compiled.sql,
-              params: compiled.params as unknown[],
-            });
+            state.conditions.push({ table, ...compileSql(condition) });
             return {
               limit: async () => state.rowsByTable.get(table) ?? [],
             };

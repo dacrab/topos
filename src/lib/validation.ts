@@ -18,6 +18,14 @@ const httpUrl = z
 
 const optionalHttpUrl = z.union([httpUrl, z.literal(""), z.null()]).optional();
 
+const optionalEmail = z.union([z.string().email(), z.literal("")]);
+
+const slugField = (message: string) =>
+  z
+    .string()
+    .min(1)
+    .regex(/^[a-z0-9-]+$/, message);
+
 export const tenantBrandingSchema = z.object({
   primary: z.string().nullable().optional(),
   darkPrimary: z.string().nullable().optional(),
@@ -103,18 +111,10 @@ export const updateBrandingSchema = z.object({
 
 export const updateCompanySchema = z.object({
   name: z.string().min(1).nullable().optional(),
-  slug: z
-    .string()
-    .min(1)
-    .regex(/^[a-z0-9-]+$/, "Slug must be lowercase alphanumeric with hyphens")
-    .nullable()
-    .optional(),
+  slug: slugField("Slug must be lowercase alphanumeric with hyphens").nullable().optional(),
   customDomain: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
-  companyEmail: z
-    .union([z.string().email(), z.literal("")])
-    .nullable()
-    .optional(),
+  companyEmail: optionalEmail.nullable().optional(),
   website: optionalHttpUrl,
   address: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
@@ -126,14 +126,11 @@ export const updateCompanySchema = z.object({
 
 export const onboardingSchema = z.object({
   agencyName: z.string().trim().min(1, "Agency name is required"),
-  slug: z
-    .string()
-    .min(1)
-    .regex(/^[a-z0-9-]+$/, "Subdomain must be lowercase alphanumeric with hyphens"),
+  slug: slugField("Subdomain must be lowercase alphanumeric with hyphens"),
   phone: z.string().optional(),
-  email: z.union([z.string().email(), z.literal("")]).optional(),
+  email: optionalEmail.optional(),
   address: z.string().optional(),
-  website: z.union([httpUrl, z.literal("")]).optional(),
+  website: optionalHttpUrl,
 });
 
 export const pipelineStagesSchema = z
@@ -144,3 +141,8 @@ export const pipelineStagesSchema = z
     }),
   )
   .max(30);
+
+export type TenantBranding = z.infer<typeof tenantBrandingSchema>;
+export type ListingFeatures = z.infer<typeof listingFeaturesSchema>;
+export type ListingAddress = z.infer<typeof listingAddressSchema>;
+export type NotificationSettings = z.infer<typeof notificationSettingsSchema>;

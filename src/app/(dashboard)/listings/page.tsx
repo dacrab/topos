@@ -1,36 +1,26 @@
 import { and, count, desc, eq, gte, ilike, lte, sql } from "drizzle-orm";
 import { Bath, Bed, Home, MapPin, Maximize } from "lucide-react";
-import type { Metadata } from "next";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SearchFilters } from "@/components/dashboard/SearchFilters";
 import { ListingDetailDialog } from "@/components/listings/ListingDetailDialog";
 import { NewListingDialog } from "@/components/listings/NewListingDialog";
-import { getAddress, getFeatures } from "@/components/listings/shared";
+import { getAddress, getFeatures, LISTING_STATUS_VARIANTS } from "@/components/listings/shared";
 import { Pagination } from "@/components/pagination";
-import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState, SectionHeader } from "@/components/ui/page";
 import type { ListingSelect } from "@/db/schema";
 import { listing } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
-import { LISTING_STATUSES, type ListingStatus } from "@/lib/config";
+import { LISTING_STATUSES } from "@/lib/config";
 import { db } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
 import { LISTING_STATUS_LABELS, labelKey } from "@/lib/labels";
+import { pageMetadata } from "@/lib/metadata";
+import { PAGE_SIZE, pageParams } from "@/lib/pagination";
 import { isOneOf } from "@/lib/utils";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Listings");
-  return { title: t("pageTitle") };
-}
-
-const PAGE_SIZE = 20;
-
-const STATUS_VARIANTS = {
-  PUBLISHED: "success",
-  DRAFT: "warning",
-  ARCHIVED: "default",
-} as const satisfies Record<ListingStatus, BadgeVariant>;
+export const generateMetadata = () => pageMetadata("Listings", "pageTitle");
 
 function ListingCard({
   item,
@@ -70,7 +60,7 @@ function ListingCard({
           </div>
         )}
         <div className="absolute left-2.5 top-2.5 flex gap-2">
-          <Badge variant={STATUS_VARIANTS[status] ?? "default"}>
+          <Badge variant={LISTING_STATUS_VARIANTS[status] ?? "default"}>
             {t(labelKey(LISTING_STATUS_LABELS, item.status))}
           </Badge>
         </div>
@@ -133,8 +123,7 @@ export default async function ListingsPage({
   const { tenantId, tenant } = await requireTenant();
   const { q, status, type, minPrice, maxPrice, page } = await searchParams;
 
-  const currentPage = Math.max(1, Number(page) || 1);
-  const offset = (currentPage - 1) * PAGE_SIZE;
+  const { currentPage, offset } = pageParams(page);
 
   const conditions = [eq(listing.tenantId, tenantId)];
   if (q) conditions.push(ilike(listing.title, `%${q}%`));
