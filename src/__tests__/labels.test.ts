@@ -8,6 +8,7 @@ import {
   DOCUMENT_TYPE_LABELS,
   LISTING_STATUS_LABELS,
   labelKey,
+  labelOptions,
   RECURRENCE_LABELS,
 } from "@/lib/labels";
 
@@ -25,5 +26,15 @@ describe("labelKey", () => {
 
   it("falls back to the raw value for unknown keys", () => {
     expect(labelKey(LISTING_STATUS_LABELS, "LEGACY")).toBe("LEGACY");
+  });
+});
+
+describe("labelOptions", () => {
+  it("maps values through labelKey and the translator, falling back to raw values", () => {
+    const t = (key: string) => `t:${key}`;
+    expect(labelOptions(["PUBLISHED", "LEGACY"], LISTING_STATUS_LABELS, t)).toEqual([
+      { value: "PUBLISHED", label: "t:published" },
+      { value: "LEGACY", label: "t:LEGACY" },
+    ]);
   });
 });

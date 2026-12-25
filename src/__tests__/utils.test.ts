@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cn, deriveDisplayName, getInitials, isOneOf } from "@/lib/utils";
+import { cn, definedFields, deriveDisplayName, getInitials, isOneOf } from "@/lib/utils";
 
 describe("cn", () => {
   it("merges class names", () => {
@@ -74,5 +74,17 @@ describe("deriveDisplayName", () => {
 
   it("trims whitespace when only one name part is present", () => {
     expect(deriveDisplayName({ firstName: "  Maria  " })).toBe("Maria");
+  });
+});
+
+describe("definedFields", () => {
+  it("removes undefined entries but keeps other falsy values", () => {
+    expect(definedFields({ a: "set", b: undefined, c: null, d: 0, e: "", f: false })).toEqual({
+      a: "set",
+      c: null,
+      d: 0,
+      e: "",
+      f: false,
+    });
   });
 });

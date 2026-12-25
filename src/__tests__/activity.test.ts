@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { contact, listing } from "@/db/schema";
-import { checkRefs, logActivity, logAudit } from "@/lib/activity";
+import { activityValue, checkRefs, logActivity, logAudit } from "@/lib/activity";
 import { compileSql } from "./sql";
 
 type QueryInfo = {
@@ -127,5 +127,23 @@ describe("logActivity and logAudit", () => {
       logAudit({ tenantId: "tenant-a", action: "CREATE", entity: "contact" }),
     ).resolves.toBeUndefined();
     expect(state.captureException).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("activityValue", () => {
+  const map = {
+    LISTING_CREATED: "listing",
+    INQUIRY: "inquiry",
+    DEAL_CREATED: "deal",
+    DOCUMENT_ADDED: "document",
+  } as const;
+
+  it("returns the mapped value for known activity types", () => {
+    expect(activityValue("INQUIRY", map)).toBe("inquiry");
+    expect(activityValue("DOCUMENT_ADDED", map)).toBe("document");
+  });
+
+  it("returns undefined for unknown activity types", () => {
+    expect(activityValue("UNKNOWN", map)).toBeUndefined();
   });
 });
