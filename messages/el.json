@@ -424,7 +424,8 @@
     "recurrenceDaily": "Καθημερινά",
     "recurrenceWeekly": "Εβδομαδιαία",
     "recurrenceBiweekly": "Δεκαπενθήμερα",
-    "recurrenceMonthly": "Μηνιαία"
+    "recurrenceMonthly": "Μηνιαία",
+    "truncated": "Εμφανίζονται τα επόμενα {count} ραντεβού. Περιορίστε τη λίστα."
   },
   "Pipeline": {
     "title": "Στάδια Pipeline",

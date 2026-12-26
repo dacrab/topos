@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import {
   Download,
   File,
@@ -10,6 +10,7 @@ import {
 import { getLocale, getTranslations } from "next-intl/server";
 import { DocumentPreview } from "@/components/dashboard/DocumentPreview";
 import { UploadDocumentForm } from "@/components/dashboard/UploadDocumentForm";
+import { Pagination } from "@/components/pagination";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { EmptyState, SectionHeader, TableShell } from "@/components/ui/page";
 import { document } from "@/db/schema";
@@ -20,12 +21,9 @@ import { type FileKind, fileKind, formatFileSize } from "@/lib/files";
 import { formatDate } from "@/lib/format";
 import { DOCUMENT_TYPE_LABELS, labelKey } from "@/lib/labels";
 import { pageMetadata } from "@/lib/metadata";
+import { paginate } from "@/lib/pagination";
 
 export const generateMetadata = () => pageMetadata("Documents");
-
-// The table is a recent-files view, not a full archive; cap it so the page
-// payload stays bounded as a tenant's document count grows.
-const RECENT_DOCUMENTS = 100;
 
 const FILE_ICONS = {
   image: ImageIcon,
@@ -44,17 +42,32 @@ const TYPE_VARIANTS = {
   other: "default",
 } as const satisfies Record<DocumentType, BadgeVariant>;
 
-export default async function DocumentsPage() {
+export default async function DocumentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const t = await getTranslations("Documents");
   const locale = await getLocale();
   const { tenantId } = await requireTenant();
+  const { page } = await searchParams;
 
-  const documents = await db
-    .select()
-    .from(document)
-    .where(eq(document.tenantId, tenantId))
-    .orderBy(desc(document.createdAt))
-    .limit(RECENT_DOCUMENTS);
+  const {
+    items: documents,
+    currentPage,
+    totalPages,
+  } = await paginate(
+    page,
+    (limit, offset) =>
+      db
+        .select()
+        .from(document)
+        .where(eq(document.tenantId, tenantId))
+        .orderBy(desc(document.createdAt))
+        .limit(limit)
+        .offset(offset),
+    () => db.select({ count: count() }).from(document).where(eq(document.tenantId, tenantId)),
+  );
 
   const columns = [t("name"), t("type"), t("linkedTo"), t("date"), t("size")] as const;
 
@@ -130,6 +143,9 @@ export default async function DocumentsPage() {
             </tbody>
           </table>
         </TableShell>
+      )}
+      {documents.length > 0 && (
+        <Pagination currentPage={currentPage} totalPages={totalPages} basePath="/documents" />
       )}
     </div>
   );

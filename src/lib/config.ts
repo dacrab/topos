@@ -152,3 +152,7 @@ export const CURRENCY = { symbol: "€", code: "EUR" } as const;
 
 export const INQUIRY_RATE_LIMIT = 5;
 export const INQUIRY_RATE_WINDOW = 60_000;
+
+// Per API key. Generous enough for integrations, low enough to blunt scraping.
+export const API_RATE_LIMIT = 120;
+export const API_RATE_WINDOW = 60_000;

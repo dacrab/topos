@@ -5,7 +5,17 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 // Clerk, Sentry and Vercel Analytics all need to be reachable; everything else is
-// same-origin. `frame-ancestors 'none'` is what actually stops clickjacking.
+// same-origin.
+//
+// 'unsafe-inline' and 'unsafe-eval' are deliberate, not leftovers: Clerk renders
+// its sign-in UI from inline bootstrap scripts, next-themes needs an inline
+// pre-paint script to avoid a flash of the wrong theme, and Clerk's bot
+// protection compiles WebAssembly (which CSP treats as eval). Tightening these
+// requires a nonce plumbed through the middleware and a Clerk build that does
+// not eval -- until then a strict script-src would break sign-in, which is a
+// worse outcome than the residual risk. The directives that defend against
+// actual injection are enforced: frame-ancestors, object-src, base-uri and
+// form-action.
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.accounts.dev https://clerk.*.com https://*.sentry.io https://va.vercel-scripts.com",

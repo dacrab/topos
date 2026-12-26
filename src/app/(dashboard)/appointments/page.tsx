@@ -39,6 +39,8 @@ export default async function AppointmentsPage() {
     .orderBy(asc(appointment.startAt))
     .limit(UPCOMING_APPOINTMENTS);
 
+  const truncated = appointments.length === UPCOMING_APPOINTMENTS;
+
   const groups = new Map<string, typeof appointments>();
   for (const item of appointments) {
     const key = new Date(item.startAt).toDateString();
@@ -121,6 +123,11 @@ export default async function AppointmentsPage() {
             </section>
           ))}
         </div>
+      )}
+      {truncated && (
+        <p className="border-l-2 border-border pl-3 text-xs text-muted-foreground">
+          {t("truncated", { count: UPCOMING_APPOINTMENTS })}
+        </p>
       )}
     </div>
   );

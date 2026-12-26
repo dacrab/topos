@@ -3,6 +3,9 @@ import { NextResponse } from "next/server";
 import { apiKey, listing } from "@/db/schema";
 import { db } from "@/lib/db";
 import { parseBoundedInt } from "@/lib/pagination";
+import { createApiRateLimiter } from "@/lib/rate-limit";
+
+const rateLimiter = createApiRateLimiter();
 
 const LISTING_API_COLUMNS = {
   id: listing.id,
@@ -27,6 +30,10 @@ export async function GET(request: Request) {
     .where(eq(apiKey.key, key))
     .limit(1);
   if (!found) return NextResponse.json({ error: "Invalid API key" }, { status: 401 });
+
+  if (!(await rateLimiter.hit(`api:${found.id}`))) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const url = new URL(request.url);
   const limit = parseBoundedInt(url.searchParams.get("limit"), 50, 1, 100);

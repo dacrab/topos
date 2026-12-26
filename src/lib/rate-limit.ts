@@ -1,12 +1,13 @@
 import * as Sentry from "@sentry/nextjs";
 import { lt, sql } from "drizzle-orm";
 import { rateLimit } from "@/db/schema";
-import { INQUIRY_RATE_LIMIT, INQUIRY_RATE_WINDOW } from "./config";
+import { API_RATE_LIMIT, API_RATE_WINDOW, INQUIRY_RATE_LIMIT, INQUIRY_RATE_WINDOW } from "./config";
 import { db } from "./db";
 
 const SWEEP_EVERY = 100;
 
 // Atomic upsert shares the fixed-window count across serverless instances.
+/** Fixed-window counter backed by Postgres, shared across serverless instances. */
 export class DatabaseRateLimitStore {
   private hits = 0;
   private warned = false;
@@ -60,4 +61,8 @@ export class DatabaseRateLimitStore {
 
 export function createInquiryRateLimiter(): DatabaseRateLimitStore {
   return new DatabaseRateLimitStore(INQUIRY_RATE_LIMIT, INQUIRY_RATE_WINDOW);
+}
+
+export function createApiRateLimiter(): DatabaseRateLimitStore {
+  return new DatabaseRateLimitStore(API_RATE_LIMIT, API_RATE_WINDOW);
 }

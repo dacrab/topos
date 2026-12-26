@@ -424,7 +424,8 @@
     "recurrenceDaily": "Daily",
     "recurrenceWeekly": "Weekly",
     "recurrenceBiweekly": "Biweekly",
-    "recurrenceMonthly": "Monthly"
+    "recurrenceMonthly": "Monthly",
+    "truncated": "Showing the next {count} appointments. Narrow the list by rescheduling further out."
   },
   "Pipeline": {
     "title": "Pipeline Stages",
