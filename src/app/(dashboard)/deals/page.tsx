@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { Briefcase, Columns3, DollarSign, Handshake, UserRound } from "lucide-react";
+import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { NewDealForm } from "@/components/dashboard/NewDealForm";
 import { EmptyState, SectionHeader } from "@/components/ui/page";
@@ -11,7 +12,7 @@ import { formatCurrency } from "@/lib/format";
 import { pipelineStages } from "@/lib/json";
 import { pageMetadata } from "@/lib/metadata";
 
-export const generateMetadata = () => pageMetadata("Deals");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Deals");
 
 export default async function DealsPage() {
   const t = await getTranslations("Deals");

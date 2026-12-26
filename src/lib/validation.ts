@@ -26,12 +26,12 @@ export type UploadType = (typeof UPLOAD_TYPES)[number];
 const httpUrl = z
   .string()
   .trim()
-  .url()
+  .pipe(z.url())
   .refine((value) => /^https?:\/\//i.test(value), "Enter a valid http(s) URL");
 
 export const optionalHttpUrl = z.union([httpUrl, z.literal(""), z.null()]).optional();
 
-const optionalEmail = z.union([z.string().trim().email(), z.literal("")]);
+const optionalEmail = z.union([z.string().trim().pipe(z.email()), z.literal("")]);
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const DOMAIN_PATTERN =
@@ -108,12 +108,12 @@ export const notificationSettingsSchema = z.object({
 });
 
 export const inviteTeamMemberSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Invalid email address"),
+  email: z.string().trim().toLowerCase().pipe(z.email("Invalid email address")),
   role: z.enum(TEAM_ROLES).default("agent"),
 });
 
 export const updateMemberRoleSchema = z.object({
-  memberId: z.string().uuid(),
+  memberId: z.uuid(),
   role: z.enum(TEAM_ROLES),
 });
 

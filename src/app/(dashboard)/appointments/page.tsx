@@ -1,5 +1,6 @@
 import { and, asc, eq, gte } from "drizzle-orm";
 import { Calendar, Clock, Home, User } from "lucide-react";
+import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { deleteAppointment } from "@/app/(dashboard)/appointments/actions";
 import { NewAppointmentForm } from "@/components/dashboard/NewAppointmentForm";
@@ -13,7 +14,7 @@ import { formatDate, formatTime } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABELS, labelKey, RECURRENCE_LABELS } from "@/lib/labels";
 import { pageMetadata } from "@/lib/metadata";
 
-export const generateMetadata = () => pageMetadata("Appointments");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Appointments");
 
 const UPCOMING_APPOINTMENTS = 200;
 

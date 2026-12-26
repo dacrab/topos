@@ -7,6 +7,7 @@ import {
   FileText,
   Image as ImageIcon,
 } from "lucide-react";
+import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { deleteDocument } from "@/app/(dashboard)/documents/actions";
 import { DocumentPreview } from "@/components/dashboard/DocumentPreview";
@@ -25,7 +26,7 @@ import { DOCUMENT_TYPE_LABELS, labelKey } from "@/lib/labels";
 import { pageMetadata } from "@/lib/metadata";
 import { paginate } from "@/lib/pagination";
 
-export const generateMetadata = () => pageMetadata("Documents");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Documents");
 
 const FILE_ICONS = {
   image: ImageIcon,

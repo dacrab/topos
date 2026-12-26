@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "@/components/settings/ProfileForm";
@@ -8,7 +9,7 @@ import { getMembership, requireTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
 import { pageMetadata } from "@/lib/metadata";
 
-export const generateMetadata = () => pageMetadata("Settings");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Settings");
 
 export default async function ProfileSettingsPage() {
   const t = await getTranslations("Settings");

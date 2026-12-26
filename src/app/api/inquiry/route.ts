@@ -16,7 +16,7 @@ import { dispatchWebhook } from "@/lib/webhook";
 const inquirySchema = z.object({
   listingId: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(200),
-  email: z.string().trim().email().max(320),
+  email: z.string().trim().pipe(z.email().max(320)),
   phone: z.string().trim().max(50).optional(),
   message: z.string().trim().max(5000).optional(),
   subdomain: z.string().trim().toLowerCase().min(1),

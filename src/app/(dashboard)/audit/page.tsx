@@ -1,5 +1,6 @@
 import { count, desc, eq } from "drizzle-orm";
 import { ScrollText } from "lucide-react";
+import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Pagination } from "@/components/pagination";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -12,7 +13,7 @@ import { AUDIT_ACTION_LABELS, labelKey } from "@/lib/labels";
 import { pageMetadata } from "@/lib/metadata";
 import { paginate } from "@/lib/pagination";
 
-export const generateMetadata = () => pageMetadata("Audit");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Audit");
 
 const ACTION_VARIANTS: Record<string, BadgeVariant> = {
   CREATE: "success",

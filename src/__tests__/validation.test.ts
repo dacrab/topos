@@ -122,6 +122,13 @@ describe("inviteTeamMemberSchema", () => {
     expect(() => inviteTeamMemberSchema.parse({ email: "not-email" })).toThrow();
   });
 
+  // Handling order matters: zod's top-level format checks are not chains, so a
+  // trim/lowercase step has to run first via .pipe() or " A@B.CO " would fail.
+  it("normalises casing before validating", () => {
+    const data = inviteTeamMemberSchema.parse({ email: "  Test@Example.COM " });
+    expect(data.email).toBe("test@example.com");
+  });
+
   it("rejects invalid role", () => {
     expect(() =>
       inviteTeamMemberSchema.parse({ email: "test@example.com", role: "superadmin" }),

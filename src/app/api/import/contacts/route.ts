@@ -13,7 +13,7 @@ const INSERT_CHUNK_SIZE = 500;
 const contactRowSchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().optional(),
-  email: z.string().email("Invalid email").optional(),
+  email: z.email("Invalid email").optional(),
   phone: z.string().optional(),
   type: z.enum(CONTACT_TYPES).default("LEAD"),
   source: z.string().optional(),

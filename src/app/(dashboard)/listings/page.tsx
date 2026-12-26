@@ -1,5 +1,6 @@
 import { and, count, desc, eq, gte, ilike, lte, sql } from "drizzle-orm";
 import { Bath, Bed, Home, MapPin, Maximize } from "lucide-react";
+import type { Metadata } from "next";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SearchFilters } from "@/components/dashboard/SearchFilters";
@@ -20,7 +21,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { paginate } from "@/lib/pagination";
 import { isOneOf } from "@/lib/utils";
 
-export const generateMetadata = () => pageMetadata("Listings", "pageTitle");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Listings", "pageTitle");
 
 function ListingCard({
   item,

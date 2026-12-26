@@ -1,5 +1,6 @@
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { CheckCircle2, Wallet } from "lucide-react";
+import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CommissionRowActions } from "@/components/dashboard/CommissionRowActions";
 import { NewCommissionForm } from "@/components/dashboard/NewCommissionForm";
@@ -16,7 +17,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { paginate } from "@/lib/pagination";
 import { getInitials } from "@/lib/utils";
 
-export const generateMetadata = () => pageMetadata("Commissions");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Commissions");
 
 export default async function CommissionsPage({
   searchParams,

@@ -36,7 +36,7 @@ async function polarPost(path: string, body: Record<string, unknown>): Promise<u
   return data;
 }
 
-const checkoutSchema = z.object({ url: z.string().url() });
+const checkoutSchema = z.object({ url: z.url() });
 
 export async function createCheckout(args: {
   productId: string;

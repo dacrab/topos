@@ -1,5 +1,6 @@
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 import { Mail, Phone, Users } from "lucide-react";
+import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ContactDialog } from "@/components/dashboard/ContactDialog";
 import { ImportContacts } from "@/components/dashboard/ImportContacts";
@@ -16,7 +17,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { paginate } from "@/lib/pagination";
 import { getInitials, isOneOf } from "@/lib/utils";
 
-export const generateMetadata = () => pageMetadata("Contacts");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Contacts");
 
 const TYPE_VARIANTS = {
   LEAD: "primary",

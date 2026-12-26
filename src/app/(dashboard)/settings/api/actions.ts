@@ -35,7 +35,7 @@ function isPublicHttpsUrl(value: string): boolean {
 }
 
 const webhookInputSchema = z.object({
-  url: z.string().url().refine(isPublicHttpsUrl, "Webhook URL must be a public HTTPS URL"),
+  url: z.url().refine(isPublicHttpsUrl, "Webhook URL must be a public HTTPS URL"),
   events: z.array(z.enum(WEBHOOK_EVENTS)).min(1, "Select at least one event"),
 });
 

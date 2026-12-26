@@ -1,7 +1,8 @@
+import type { Metadata } from "next";
 import { LegalPage } from "@/components/common/LegalPage";
 import { pageMetadata } from "@/lib/metadata";
 
-export const generateMetadata = () => pageMetadata("Pages", "privacyTitle");
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("Pages", "privacyTitle");
 
 export default function PrivacyPage() {
   return (

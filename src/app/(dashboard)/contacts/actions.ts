@@ -15,7 +15,7 @@ const contactSchema = z.object({
   id: z.string().min(1),
   firstName: z.string().trim().min(1, "First name is required"),
   lastName: z.string().trim().optional().nullable(),
-  email: z.string().trim().email("Invalid email").optional().nullable(),
+  email: z.string().trim().pipe(z.email("Invalid email")).optional().nullable(),
   phone: z.string().trim().optional().nullable(),
   type: z.enum(CONTACT_TYPES).default("LEAD"),
   notes: z.string().trim().optional().nullable(),
