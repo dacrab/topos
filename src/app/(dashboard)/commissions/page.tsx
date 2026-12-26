@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
 import { CheckCircle2, Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CommissionRowActions } from "@/components/dashboard/CommissionRowActions";
 import { NewCommissionForm } from "@/components/dashboard/NewCommissionForm";
 import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
@@ -114,7 +115,7 @@ export default async function CommissionsPage({
         <table className="w-full text-sm">
           <thead>
             <tr className="table-row-head">
-              {["agent", "deal", "amount", "type", "status", "paidDate"].map((col) => (
+              {["agent", "deal", "amount", "type", "status", "paidDate", "actions"].map((col) => (
                 <th key={col} className="table-head">
                   {t(col)}
                 </th>
@@ -143,11 +144,18 @@ export default async function CommissionsPage({
                   </Badge>
                 </td>
                 <td className="table-num">{c.paidAt ? formatDate(c.paidAt, locale) : "—"}</td>
+                <td className="cell-pad text-right">
+                  <CommissionRowActions
+                    id={c.id}
+                    status={c.status}
+                    label={`${c.agentName ?? c.agentEmail} · ${c.dealName ?? "—"}`}
+                  />
+                </td>
               </tr>
             ))}
             {commissions.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                <td colSpan={7} className="p-8 text-center text-muted-foreground">
                   {t("noCommissions")}
                 </td>
               </tr>

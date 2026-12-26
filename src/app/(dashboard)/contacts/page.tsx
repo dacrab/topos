@@ -1,6 +1,7 @@
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 import { Mail, Phone, Users } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { ContactDialog } from "@/components/dashboard/ContactDialog";
 import { ImportContacts } from "@/components/dashboard/ImportContacts";
 import { SearchFilters } from "@/components/dashboard/SearchFilters";
 import { Pagination } from "@/components/pagination";
@@ -101,7 +102,7 @@ export default async function ContactsPage({
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="table-row-head">
-                  {["name", "email", "phone", "type", "created"].map((col) => (
+                  {["name", "email", "phone", "type", "created", "actions"].map((col) => (
                     <th key={col} className="table-head">
                       {t(col)}
                     </th>
@@ -153,6 +154,19 @@ export default async function ContactsPage({
                         <Badge variant={variant}>{t(c.type.toLowerCase())}</Badge>
                       </td>
                       <td className="table-num">{formatDate(c.createdAt, locale)}</td>
+                      <td className="cell-pad text-right">
+                        <ContactDialog
+                          contact={{
+                            id: c.id,
+                            firstName: c.firstName,
+                            lastName: c.lastName,
+                            email: c.email,
+                            phone: c.phone,
+                            type: c.type,
+                            notes: c.notes,
+                          }}
+                        />
+                      </td>
                     </tr>
                   );
                 })}

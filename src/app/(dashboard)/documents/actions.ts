@@ -1,5 +1,6 @@
 "use server";
 
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
@@ -8,7 +9,7 @@ import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logActivity, logAudit } from "@/lib/activity";
 import { ALLOWED_DOCUMENT_TYPES, DOCUMENT_TYPES, MAX_FILE_SIZE } from "@/lib/config";
 import { db } from "@/lib/db";
-import { storageKey, uploadToR2 } from "@/lib/r2";
+import { deleteObjectByUrl, storageKey, uploadToR2 } from "@/lib/r2";
 import { type ActionResult, fail, ok, parseInput } from "@/lib/validation";
 
 const uploadDocumentSchema = z.object({
@@ -78,5 +79,25 @@ export async function uploadDocument(formData: FormData): Promise<ActionResult> 
 
     revalidatePath("/documents");
     return ok(t("documentUploaded"));
+  });
+}
+
+export async function deleteDocument(formData: FormData): Promise<ActionResult> {
+  return withTenant(async ({ tenantId }) => {
+    const t = await getTranslations("Actions");
+    const id = formData.get("documentId")?.toString();
+    if (!id) return fail(t("notFound"));
+
+    const [removed] = await db
+      .delete(document)
+      .where(and(eq(document.id, id), eq(document.tenantId, tenantId)))
+      .returning({ id: document.id, url: document.url });
+    if (!removed) return fail(t("notFound"));
+
+    // The row is gone either way; a storage failure must not resurrect it.
+    await deleteObjectByUrl(removed.url).catch(() => undefined);
+    await logAudit({ tenantId, action: "DELETE", entity: "document", entityId: id });
+    revalidatePath("/documents");
+    return ok(t("documentDeleted"));
   });
 }

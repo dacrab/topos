@@ -263,18 +263,12 @@ describe("pipelineStagesSchema", () => {
 });
 
 describe("notificationSettingsSchema", () => {
-  const valid = {
-    emailNewLead: true,
-    emailNewOffer: false,
-    emailListingUpdate: true,
-    emailWeeklyDigest: false,
-    marketingEmails: false,
-  };
+  const valid = { emailNewLead: true };
 
   it("accepts all boolean fields", () => {
     const data = notificationSettingsSchema.parse(valid);
     expect(data.emailNewLead).toBe(true);
-    expect(Object.keys(data)).toHaveLength(5);
+    expect(Object.keys(data)).toHaveLength(1);
   });
 
   it("rejects when a field is missing", () => {

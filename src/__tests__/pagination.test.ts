@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_SIZE, pageParams, parseBoundedInt } from "@/lib/pagination";
+import { PAGE_SIZE, pageParams, paginate, parseBoundedInt } from "@/lib/pagination";
 
 describe("pageParams", () => {
   it("defaults to the first page when missing or invalid", () => {
@@ -29,5 +29,28 @@ describe("parseBoundedInt", () => {
     expect(parseBoundedInt("abc", 50, 1, 100)).toBe(50);
     expect(parseBoundedInt("1.5", 50, 1, 100)).toBe(50);
     expect(parseBoundedInt("Infinity", 50, 1, 100)).toBe(50);
+  });
+});
+
+describe("paginate", () => {
+  it("merges a page of rows with the total count", async () => {
+    const result = await paginate(
+      "2",
+      (limit, offset) => Promise.resolve([{ limit, offset }]),
+      () => Promise.resolve([{ count: 45 }]),
+    );
+    expect(result.currentPage).toBe(2);
+    expect(result.total).toBe(45);
+    expect(result.totalPages).toBe(Math.ceil(45 / PAGE_SIZE));
+    expect(result.items[0]).toEqual({ limit: PAGE_SIZE, offset: PAGE_SIZE });
+  });
+
+  it("treats a missing total row as zero", async () => {
+    const result = await paginate(
+      undefined,
+      () => Promise.resolve([]),
+      () => Promise.resolve([]),
+    );
+    expect(result).toMatchObject({ total: 0, totalPages: 0, currentPage: 1 });
   });
 });

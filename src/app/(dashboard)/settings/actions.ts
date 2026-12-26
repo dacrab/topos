@@ -4,22 +4,23 @@ import { and, count, eq, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
-import type { z } from "zod";
+import { z } from "zod";
 import { invitation, teamMember, tenant, user } from "@/db/schema";
 import { getMembership, withTenant, withUser } from "@/lib/action-wrapper";
-import { appUrl } from "@/lib/config";
+import { appUrl, isAdminRole, isTeamRole } from "@/lib/config";
 import { db } from "@/lib/db";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { sendEmail } from "@/lib/email";
 import { inviteEmailHtml } from "@/lib/email-templates";
 import { parseFormData } from "@/lib/form-parser";
-import { planLimitError } from "@/lib/plans";
+import { planFeatureError, planLimitError } from "@/lib/plans";
 import { definedFields } from "@/lib/utils";
 import {
   type ActionResult,
   fail,
   inviteTeamMemberSchema,
   ok,
+  optionalHttpUrl,
   parseInput,
   type TenantBranding,
   updateBrandingSchema,
@@ -54,10 +55,6 @@ export async function updateNotifications(formData: FormData): Promise<ActionRes
       .set({
         notifications: {
           emailNewLead: getBool("emailNewLead"),
-          emailNewOffer: getBool("emailNewOffer"),
-          emailListingUpdate: getBool("emailListingUpdate"),
-          emailWeeklyDigest: getBool("emailWeeklyDigest"),
-          marketingEmails: getBool("marketingEmails"),
         },
       })
       .where(eq(user.id, userId));
@@ -258,7 +255,39 @@ export async function cancelInvitation(formData: FormData): Promise<ActionResult
   );
 }
 
+/** Custom domains are sold as a paid feature, so refuse them on the free plan. */
+async function domainLockError(
+  tenantId: string,
+  customDomain: string | null | undefined,
+): Promise<string | null> {
+  if (!customDomain) return null;
+  return planFeatureError(tenantId, "customDomain");
+}
+
 type CompanyData = z.infer<typeof updateCompanySchema>;
+
+/** Builds the tenant patch, keeping only the fields the form actually posted. */
+function companyUpdate(data: CompanyData, currentBranding: TenantBranding) {
+  return {
+    ...(typeof data.name === "string" && { name: data.name }),
+    ...(typeof data.slug === "string" && { slug: data.slug }),
+    ...(data.customDomain !== undefined && { customDomain: data.customDomain || null }),
+    branding: {
+      ...currentBranding,
+      ...definedFields({
+        phone: data.phone,
+        email: data.companyEmail,
+        website: data.website,
+        address: data.address,
+        description: data.description,
+        socialFacebook: data.socialFacebook,
+        socialInstagram: data.socialInstagram,
+        socialTwitter: data.socialTwitter,
+        socialLinkedin: data.socialLinkedin,
+      }),
+    },
+  };
+}
 
 function companyFormFields(formData: FormData): CompanyData {
   const { get } = parseFormData(formData);
@@ -292,31 +321,16 @@ export async function updateCompany(formData: FormData): Promise<ActionResult> {
       if ("result" in parsed) return parsed.result;
       const data = parsed.data;
 
+      const locked = await domainLockError(tenantId, data.customDomain);
+      if (locked) return fail(locked);
+
       const currentBranding: TenantBranding = currentTenant.branding ?? {};
 
       let updated: typeof tenant.$inferSelect | undefined;
       try {
         [updated] = await db
           .update(tenant)
-          .set({
-            ...(typeof data.name === "string" && { name: data.name }),
-            ...(typeof data.slug === "string" && { slug: data.slug }),
-            ...(data.customDomain !== undefined && { customDomain: data.customDomain || null }),
-            branding: {
-              ...currentBranding,
-              ...definedFields({
-                phone: data.phone,
-                email: data.companyEmail,
-                website: data.website,
-                address: data.address,
-                description: data.description,
-                socialFacebook: data.socialFacebook,
-                socialInstagram: data.socialInstagram,
-                socialTwitter: data.socialTwitter,
-                socialLinkedin: data.socialLinkedin,
-              }),
-            },
-          })
+          .set(companyUpdate(data, currentBranding))
           .where(eq(tenant.id, tenantId))
           .returning();
       } catch (error) {
@@ -381,4 +395,51 @@ export async function updateBranding(formData: FormData): Promise<ActionResult> 
     },
     { admin: true },
   );
+}
+
+const agentProfileSchema = z.object({
+  memberId: z.string().min(1),
+  title: z.string().trim().max(120).optional().nullable(),
+  phone: z.string().trim().max(50).optional().nullable(),
+  bio: z.string().trim().max(1000).optional().nullable(),
+  image: optionalHttpUrl,
+});
+
+/**
+ * Writes the teamMember columns the public /agents page renders. Nothing wrote
+ * these before, so every agency's team page showed names and emails only.
+ */
+export async function updateAgentProfile(formData: FormData): Promise<ActionResult> {
+  return withTenant(async ({ userId, tenantId }) => {
+    const t = await getTranslations("Actions");
+    const parsed = parseInput(agentProfileSchema, {
+      memberId: formData.get("memberId")?.toString() ?? "",
+      title: formData.get("title"),
+      phone: formData.get("phone"),
+      bio: formData.get("bio"),
+      image: formData.get("image"),
+    });
+    if ("result" in parsed) return parsed.result;
+    const { memberId, ...fields } = parsed.data;
+
+    const member = await getMembership(userId, tenantId);
+    const isAdmin = isAdminRole(isTeamRole(member?.role) ? member.role : undefined);
+    // Agents may edit their own profile; admins may edit anyone's in the tenant.
+    if (!isAdmin && member?.id !== memberId) return fail(t("forbidden"));
+
+    const [updated] = await db
+      .update(teamMember)
+      .set({
+        title: fields.title || null,
+        phone: fields.phone || null,
+        bio: fields.bio || null,
+        ...(fields.image !== undefined && { image: fields.image || null }),
+      })
+      .where(and(eq(teamMember.id, memberId), eq(teamMember.tenantId, tenantId)))
+      .returning({ id: teamMember.id });
+    if (!updated) return fail(t("notFound"));
+
+    revalidatePath("/settings/team");
+    return ok(t("agentProfileSaved"));
+  });
 }

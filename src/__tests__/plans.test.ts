@@ -30,6 +30,11 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+vi.mock("next-intl/server", () => ({
+  getTranslations: async () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key}:${JSON.stringify(values)}` : key,
+}));
+
 describe("getPlan", () => {
   it("returns the matching plan", async () => {
     const { getPlan } = await import("@/lib/plans");
@@ -95,5 +100,38 @@ describe("checkPlanLimit", () => {
     tenantRows = [];
     resourceRows = [{ count: 6 }];
     expect(await checkPlanLimit("t1", "listings")).toMatchObject({ planId: "free", limit: 5 });
+  });
+});
+
+describe("planFeatureError", () => {
+  it("allows paid plans and the features they advertise", async () => {
+    const { planFeatureError } = await import("@/lib/plans");
+    tenantRows = [{ plan: "pro" }];
+    expect(await planFeatureError("t1", "customDomain")).toBeNull();
+    expect(await planFeatureError("t1", "apiAccess")).toBeNull();
+  });
+
+  it("locks the feature on the free plan", async () => {
+    const { planFeatureError } = await import("@/lib/plans");
+    tenantRows = [{ plan: "free" }];
+    expect(await planFeatureError("t1", "customDomain")).toContain("featureLocked");
+  });
+
+  it("treats a missing plan as free", async () => {
+    const { planFeatureError } = await import("@/lib/plans");
+    tenantRows = [];
+    expect(await planFeatureError("t1", "apiAccess")).toContain("featureLocked");
+  });
+});
+
+describe("planLimitError", () => {
+  it("returns null under the limit and a message once reached", async () => {
+    const { planLimitError } = await import("@/lib/plans");
+    tenantRows = [{ plan: "free" }];
+    resourceRows = [{ count: 1 }];
+    expect(await planLimitError("t1", "listings")).toBeNull();
+
+    resourceRows = [{ count: 5 }];
+    expect(await planLimitError("t1", "listings")).toContain("listingLimit");
   });
 });

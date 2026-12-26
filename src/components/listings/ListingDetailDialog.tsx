@@ -28,9 +28,12 @@ import {
 export function ListingDetailDialog({
   listing,
   trigger,
+  actions,
 }: {
   listing: ListingSelect;
   trigger: ReactElement;
+  /** Management controls (edit/delete) shown only in the dashboard. */
+  actions?: React.ReactNode;
 }) {
   const t = useTranslations("Listings");
   const locale = useLocale();
@@ -111,11 +114,14 @@ export function ListingDetailDialog({
             </div>
           )}
 
-          <div className="flex justify-between gap-4 border-t border-border pt-4 micro-caps text-muted-foreground tabular-nums">
+          <div className="flex items-center justify-between gap-4 border-t border-border pt-4 micro-caps text-muted-foreground tabular-nums">
             <span>
               {t("listedOn")} {formatDate(listing.createdAt, locale)}
             </span>
-            <span>ID: {listing.id.slice(0, 8)}</span>
+            <span className="flex items-center gap-3">
+              <span>ID: {listing.id.slice(0, 8)}</span>
+              {actions}
+            </span>
           </div>
         </div>
       </DialogContent>

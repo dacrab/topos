@@ -105,3 +105,40 @@ describe("uploadToR2", () => {
     expect(aws.fetch).not.toHaveBeenCalled();
   });
 });
+
+describe("deleteObjectByUrl", () => {
+  it("deletes objects that live under the public base URL", async () => {
+    setEnv();
+    aws.fetch.mockResolvedValue({ ok: true, status: 204 });
+    const { deleteObjectByUrl } = await loadR2();
+
+    await deleteObjectByUrl("https://cdn.example.com/tenant/listing/1-a.png");
+    expect(aws.fetch).toHaveBeenCalledWith(
+      "https://acct.r2.cloudflarestorage.com/bucket/tenant/listing/1-a.png",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("treats 404 as already deleted", async () => {
+    setEnv();
+    aws.fetch.mockResolvedValue({ ok: false, status: 404 });
+    const { deleteObjectByUrl } = await loadR2();
+    await expect(deleteObjectByUrl("https://cdn.example.com/x.png")).resolves.toBeUndefined();
+  });
+
+  it("surfaces real failures", async () => {
+    setEnv();
+    aws.fetch.mockResolvedValue({ ok: false, status: 500 });
+    const { deleteObjectByUrl } = await loadR2();
+    await expect(deleteObjectByUrl("https://cdn.example.com/x.png")).rejects.toThrow(
+      "R2 delete failed (HTTP 500)",
+    );
+  });
+
+  it("ignores URLs outside the bucket", async () => {
+    setEnv();
+    const { deleteObjectByUrl } = await loadR2();
+    await deleteObjectByUrl("https://elsewhere.example.com/x.png");
+    expect(aws.fetch).not.toHaveBeenCalled();
+  });
+});

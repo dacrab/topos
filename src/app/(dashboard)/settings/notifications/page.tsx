@@ -10,10 +10,6 @@ import type { NotificationSettings } from "@/lib/validation";
 
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   emailNewLead: true,
-  emailNewOffer: true,
-  emailListingUpdate: true,
-  emailWeeklyDigest: false,
-  marketingEmails: false,
 };
 
 export default async function NotificationsSettingsPage() {

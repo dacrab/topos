@@ -7,6 +7,7 @@ import { z } from "zod";
 import { apiKey, webhook } from "@/db/schema";
 import { withTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
+import { planFeatureError } from "@/lib/plans";
 import { type ActionResult, fail, ok, parseInput } from "@/lib/validation";
 import { WEBHOOK_EVENTS } from "@/lib/webhook";
 
@@ -44,6 +45,9 @@ export async function generateApiKey(formData: FormData) {
       const t = await getTranslations("Actions");
       const name = formData.get("name")?.toString().trim();
       if (!name) return fail(t("nameRequired"));
+
+      const locked = await planFeatureError(tenantId, "apiAccess");
+      if (locked) return fail(locked);
 
       const key = `tok_${crypto.randomUUID().replace(/-/g, "")}`;
       await db.insert(apiKey).values({ key, name, tenantId });

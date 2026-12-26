@@ -1,7 +1,7 @@
 "use client";
 
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
-import { Mail, Megaphone } from "lucide-react";
+import { Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { updateNotifications } from "@/app/(dashboard)/settings/actions";
 import { FormSubmitButton } from "@/components/ui/form";
@@ -66,38 +66,7 @@ export function NotificationsForm({ settings, userEmail, tenantName }: Notificat
             description={t("newLeadDesc")}
             defaultChecked={settings.emailNewLead}
           />
-          <ToggleItem
-            name="emailNewOffer"
-            label={t("newOffer")}
-            description={t("newOfferDesc")}
-            defaultChecked={settings.emailNewOffer}
-          />
-          <ToggleItem
-            name="emailListingUpdate"
-            label={t("listingUpdates")}
-            description={t("listingUpdatesDesc")}
-            defaultChecked={settings.emailListingUpdate}
-          />
-          <ToggleItem
-            name="emailWeeklyDigest"
-            label={t("weeklyDigest")}
-            description={t("weeklyDigestDesc")}
-            defaultChecked={settings.emailWeeklyDigest}
-          />
         </div>
-      </Panel>
-
-      <Panel
-        title={t("marketingUpdates")}
-        description={t("marketingUpdatesDesc")}
-        icon={<Megaphone className="h-4 w-4" />}
-      >
-        <ToggleItem
-          name="marketingEmails"
-          label={t("marketingEmails")}
-          description={t("marketingEmailsDesc")}
-          defaultChecked={settings.marketingEmails}
-        />
       </Panel>
 
       <InfoBox title={t("notificationScope")}>

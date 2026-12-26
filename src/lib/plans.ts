@@ -118,3 +118,34 @@ export async function planLimitError(
     limit: hit.limit,
   });
 }
+
+export type PlanFeature = "customDomain" | "apiAccess";
+
+/** Plans that include a given paid feature. */
+const FEATURE_PLANS: Record<PlanFeature, readonly TenantPlan[]> = {
+  customDomain: ["pro", "enterprise"],
+  apiAccess: ["pro", "enterprise"],
+};
+
+/**
+ * Returns a message when the tenant's plan does not include `feature`, else null.
+ * The plan catalogue advertises these as paid, so they must actually be gated.
+ */
+export async function planFeatureError(
+  tenantId: string,
+  feature: PlanFeature,
+): Promise<string | null> {
+  const [found] = await db
+    .select({ plan: tenant.plan })
+    .from(tenant)
+    .where(eq(tenant.id, tenantId))
+    .limit(1);
+
+  const plan = getPlan(found?.plan);
+  if (FEATURE_PLANS[feature].includes(plan.id)) return null;
+
+  const t = await getTranslations("Billing");
+  return t("featureLocked", {
+    feature: t(feature === "customDomain" ? "customDomain" : "apiAccess"),
+  });
+}

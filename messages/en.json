@@ -57,7 +57,17 @@
     "mainNavigation": "Main navigation",
     "footerNavigation": "Footer navigation",
     "backToTop": "Back to top",
-    "contents": "Contents"
+    "contents": "Contents",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "deleteConfirm": "Delete this permanently?",
+    "actions": "Actions",
+    "move": "Move",
+    "markPaid": "Mark paid",
+    "saving": "Saving…"
   },
   "Meta": {
     "defaultTitle": "Topos — Property, in its place.",
@@ -111,7 +121,25 @@
     "entityDeal": "Deal",
     "entityContact": "Contact",
     "entityAgent": "Agent",
-    "notFoundInWorkspace": "{entity} not found in this workspace"
+    "notFoundInWorkspace": "{entity} not found in this workspace",
+    "notFound": "That record no longer exists.",
+    "listingUpdated": "Listing updated.",
+    "listingDeleted": "Listing deleted.",
+    "contactUpdated": "Contact updated.",
+    "contactDeleted": "Contact deleted.",
+    "dealUpdated": "Deal updated.",
+    "dealMoved": "Deal moved.",
+    "dealDeleted": "Deal deleted.",
+    "commissionUpdated": "Commission updated.",
+    "commissionDeleted": "Commission deleted.",
+    "dealHasCommissions": "Remove this deal's commissions first.",
+    "documentDeleted": "Document deleted.",
+    "appointmentUpdated": "Appointment updated.",
+    "appointmentDeleted": "Appointment cancelled.",
+    "agentProfileSaved": "Agent profile saved.",
+    "planRequired": "This feature needs the {plan} plan.",
+    "endBeforeStart": "End time must be after start time.",
+    "forbidden": "You do not have permission to do that."
   },
   "HomePage": {
     "positioning": "White-label software for estate agencies",
@@ -199,7 +227,13 @@
     "importing": "Importing...",
     "importedCount": "{count} imported",
     "errorsCount": "{count} errors",
-    "importFailed": "Import failed"
+    "importFailed": "Import failed",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "notes": "Notes",
+    "editContact": "Edit contact",
+    "editContactDesc": "Update this contact's details.",
+    "actions": "Actions"
   },
   "Listings": {
     "pageTitle": "Listings",
@@ -280,7 +314,10 @@
     "maxPrice": "Max price",
     "bedsShort": "beds",
     "bathsShort": "baths",
-    "pricePlaceholder": "0"
+    "pricePlaceholder": "0",
+    "editListing": "Edit listing",
+    "publish": "Publish",
+    "archive": "Archive"
   },
   "Settings": {
     "title": "Settings",
@@ -351,7 +388,10 @@
     "enterpriseFeatureSla": "SLA guarantee",
     "enterpriseFeatureIntegrations": "Custom integrations",
     "listingLimit": "Your {plan} plan allows a maximum of {limit} listings. Upgrade to add more.",
-    "memberLimit": "Your {plan} plan allows a maximum of {limit} team members. Upgrade to add more."
+    "memberLimit": "Your {plan} plan allows a maximum of {limit} team members. Upgrade to add more.",
+    "featureLocked": "The {feature} feature is available on the Pro plan.",
+    "customDomain": "custom domain",
+    "apiAccess": "API access"
   },
   "Deals": {
     "title": "Deals",
@@ -368,7 +408,8 @@
     "dealCreated": "Deal created",
     "pipelineValue": "Pipeline value",
     "totalDeals": "Total deals",
-    "stages": "Stages"
+    "stages": "Stages",
+    "moveStage": "Move stage"
   },
   "Documents": {
     "title": "Documents",
@@ -461,7 +502,8 @@
     "typeReferral": "Referral",
     "typeBonus": "Bonus",
     "statusPending": "Pending",
-    "statusPaid": "Paid"
+    "statusPaid": "Paid",
+    "actions": "Actions"
   },
   "ListingDetail": {
     "backToCollection": "Back to Collection",
@@ -553,21 +595,11 @@
     "emailSentTo": "Notifications will be sent to {email}",
     "newLead": "New Lead",
     "newLeadDesc": "When a new lead is created or inquiry received.",
-    "newOffer": "New Offer",
-    "newOfferDesc": "When an offer is received on a listing.",
-    "listingUpdates": "Listing Updates",
-    "listingUpdatesDesc": "When a listing status changes.",
-    "weeklyDigest": "Weekly Digest",
-    "weeklyDigestDesc": "A summary of your activity sent every Monday.",
-    "marketingUpdates": "Marketing & Updates",
-    "marketingEmails": "Marketing Emails",
-    "marketingEmailsDesc": "Product updates, tips, and promotional offers.",
     "notificationScope": "Notification Scope",
     "scopeDesc": "These settings apply to notifications from",
     "saving": "Saving...",
     "savePreferences": "Save Preferences",
-    "emailNotificationsDesc": "Choose which events trigger an email.",
-    "marketingUpdatesDesc": "Occasional news from the Topos team."
+    "emailNotificationsDesc": "Choose which events trigger an email."
   },
   "Company": {
     "basicInfo": "Basic Information",

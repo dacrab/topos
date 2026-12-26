@@ -207,6 +207,20 @@ export default async function ListingsPage({
                   <ListingCard item={item} t={t} locale={locale} />
                 </button>
               }
+              actions={
+                <NewListingDialog
+                  listing={{
+                    id: item.id,
+                    title: item.title,
+                    description: item.description,
+                    price: item.price,
+                    status: item.status,
+                    images: item.images ?? [],
+                    features: getFeatures(item),
+                    address: getAddress(item),
+                  }}
+                />
+              }
             />
           ))}
         </div>

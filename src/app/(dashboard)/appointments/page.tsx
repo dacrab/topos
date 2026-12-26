@@ -1,8 +1,10 @@
 import { and, asc, eq, gte } from "drizzle-orm";
 import { Calendar, Clock, Home, User } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { deleteAppointment } from "@/app/(dashboard)/appointments/actions";
 import { NewAppointmentForm } from "@/components/dashboard/NewAppointmentForm";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { EmptyState, SectionHeader } from "@/components/ui/page";
 import { appointment, contact, listing } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
@@ -97,6 +99,15 @@ export default async function AppointmentsPage() {
                               {t(labelKey(RECURRENCE_LABELS, apt.recurrence))}
                             </Badge>
                           )}
+                        </div>
+
+                        <div className="mt-2">
+                          <ConfirmDelete
+                            id={apt.id}
+                            fieldName="appointmentId"
+                            label={apt.title}
+                            onDelete={deleteAppointment}
+                          />
                         </div>
 
                         {(apt.listingTitle || contactName) && (

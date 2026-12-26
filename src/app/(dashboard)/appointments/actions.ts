@@ -136,3 +136,64 @@ export async function createAppointment(data: unknown): Promise<ActionResult> {
     return ok(t("appointmentCreated"));
   });
 }
+
+export async function updateAppointment(formData: FormData): Promise<ActionResult> {
+  return withTenant(async ({ tenantId }) => {
+    const t = await getTranslations("Actions");
+    const parsed = parseInput(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().trim().min(1, "Title is required"),
+        type: z.enum(APPOINTMENT_TYPES),
+        startAt: z.coerce.date(),
+        endAt: z.coerce.date(),
+        notes: z.string().optional().nullable(),
+      }),
+      {
+        id: formData.get("appointmentId")?.toString() ?? "",
+        title: formData.get("title")?.toString() ?? "",
+        type: formData.get("type")?.toString() ?? "",
+        startAt: formData.get("startAt")?.toString() ?? "",
+        endAt: formData.get("endAt")?.toString() ?? "",
+        notes: formData.get("notes")?.toString() || null,
+      },
+    );
+    if ("result" in parsed) return parsed.result;
+    const { id, ...data } = parsed.data;
+    if (data.endAt <= data.startAt) return fail(t("endBeforeStart"));
+
+    const [updated] = await db
+      .update(appointment)
+      .set(data)
+      .where(and(eq(appointment.id, id), eq(appointment.tenantId, tenantId)))
+      .returning({ id: appointment.id });
+    if (!updated) return fail(t("notFound"));
+
+    await logAudit({ tenantId, action: "UPDATE", entity: "appointment", entityId: id });
+    revalidatePath("/appointments");
+    return ok(t("appointmentUpdated"));
+  });
+}
+
+/** Cancelling removes the appointment and any instances generated from it. */
+export async function deleteAppointment(formData: FormData): Promise<ActionResult> {
+  return withTenant(async ({ tenantId }) => {
+    const t = await getTranslations("Actions");
+    const id = formData.get("appointmentId")?.toString();
+    if (!id) return fail(t("notFound"));
+
+    await db
+      .delete(appointment)
+      .where(and(eq(appointment.parentId, id), eq(appointment.tenantId, tenantId)));
+
+    const [deleted] = await db
+      .delete(appointment)
+      .where(and(eq(appointment.id, id), eq(appointment.tenantId, tenantId)))
+      .returning({ id: appointment.id });
+    if (!deleted) return fail(t("notFound"));
+
+    await logAudit({ tenantId, action: "DELETE", entity: "appointment", entityId: id });
+    revalidatePath("/appointments");
+    return ok(t("appointmentDeleted"));
+  });
+}

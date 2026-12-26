@@ -61,6 +61,21 @@ async function putObject(url: string, body: BodyInit, contentType: string): Prom
   throw new Error(`R2 upload failed (${lastError})`);
 }
 
+/** Removes an object by the public URL we handed back at upload time. */
+export async function deleteObjectByUrl(publicUrl: string): Promise<void> {
+  const { client, accountId, bucketName, publicBaseUrl } = getR2();
+  if (!publicUrl.startsWith(`${publicBaseUrl}/`)) return;
+  const key = publicUrl.slice(publicBaseUrl.length + 1);
+  const res = await client.fetch(objectUrl(accountId, bucketName, key), {
+    method: "DELETE",
+    signal: AbortSignal.timeout(15_000),
+  });
+  // 404 means already gone, which is the outcome we wanted.
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`R2 delete failed (HTTP ${res.status})`);
+  }
+}
+
 export async function uploadToR2(
   key: string,
   body: Buffer | Uint8Array,

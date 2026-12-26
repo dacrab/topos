@@ -29,7 +29,7 @@ const httpUrl = z
   .url()
   .refine((value) => /^https?:\/\//i.test(value), "Enter a valid http(s) URL");
 
-const optionalHttpUrl = z.union([httpUrl, z.literal(""), z.null()]).optional();
+export const optionalHttpUrl = z.union([httpUrl, z.literal(""), z.null()]).optional();
 
 const optionalEmail = z.union([z.string().trim().email(), z.literal("")]);
 
@@ -101,12 +101,10 @@ export const updateProfileSchema = z.object({
   image: optionalHttpUrl,
 });
 
+// Only lead alerts are actually deliverable; the other toggles that used to live
+// here were stored and never read, so they implied behaviour that did not exist.
 export const notificationSettingsSchema = z.object({
   emailNewLead: z.boolean(),
-  emailNewOffer: z.boolean(),
-  emailListingUpdate: z.boolean(),
-  emailWeeklyDigest: z.boolean(),
-  marketingEmails: z.boolean(),
 });
 
 export const inviteTeamMemberSchema = z.object({

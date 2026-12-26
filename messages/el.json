@@ -57,7 +57,17 @@
     "mainNavigation": "Κύρια πλοήγηση",
     "footerNavigation": "Πλοήγηση υποσέλιδου",
     "backToTop": "Επιστροφή στην αρχή",
-    "contents": "Περιεχόμενα"
+    "contents": "Περιεχόμενα",
+    "edit": "Επεξεργασία",
+    "delete": "Διαγραφή",
+    "save": "Αποθήκευση",
+    "cancel": "Άκυρο",
+    "confirm": "Επιβεβαίωση",
+    "deleteConfirm": "Οριστική διαγραφή;",
+    "actions": "Ενέργειες",
+    "move": "Μετακίνηση",
+    "markPaid": "Σήμανση ως πληρωμένο",
+    "saving": "Αποθήκευση…"
   },
   "Meta": {
     "defaultTitle": "Topos — Το ακίνητο στη θέση του.",
@@ -111,7 +121,25 @@
     "entityDeal": "Η συμφωνία",
     "entityContact": "Η επαφή",
     "entityAgent": "Ο μεσίτης",
-    "notFoundInWorkspace": "{entity} δεν βρέθηκε σε αυτόν τον χώρο εργασίας"
+    "notFoundInWorkspace": "{entity} δεν βρέθηκε σε αυτόν τον χώρο εργασίας",
+    "notFound": "Η εγγραφή δεν υπάρχει πλέον.",
+    "listingUpdated": "Η καταχώριση ενημερώθηκε.",
+    "listingDeleted": "Η καταχώριση διαγράφηκε.",
+    "contactUpdated": "Η επαφή ενημερώθηκε.",
+    "contactDeleted": "Η επαφή διαγράφηκε.",
+    "dealUpdated": "Η συμφωνία ενημερώθηκε.",
+    "dealMoved": "Η συμφωνία μετακινήθηκε.",
+    "dealDeleted": "Η συμφωνία διαγράφηκε.",
+    "commissionUpdated": "Η προμήθεια ενημερώθηκε.",
+    "commissionDeleted": "Η προμήθεια διαγράφηκε.",
+    "dealHasCommissions": "Αφαιρέστε πρώτα τις προμήθειες αυτής της συμφωνίας.",
+    "documentDeleted": "Το έγγραφο διαγράφηκε.",
+    "appointmentUpdated": "Το ραντεβού ενημερώθηκε.",
+    "appointmentDeleted": "Το ραντεβού ακυρώθηκε.",
+    "agentProfileSaved": "Το προφίλ ενημερώθηκε.",
+    "planRequired": "Η λειτουργία απαιτεί το πρόγραμμα {plan}.",
+    "endBeforeStart": "Η ώρα λήξης πρέπει να είναι μετά την έναρξη.",
+    "forbidden": "Δεν έχετε δικαίωμα για αυτή την ενέργεια."
   },
   "HomePage": {
     "positioning": "White-label λογισμικό για μεσιτικά γραφεία",
@@ -199,7 +227,13 @@
     "importing": "Εισαγωγή...",
     "importedCount": "{count} εισήχθησαν",
     "errorsCount": "{count} σφάλματα",
-    "importFailed": "Η εισαγωγή απέτυχε"
+    "importFailed": "Η εισαγωγή απέτυχε",
+    "firstName": "Όνομα",
+    "lastName": "Επώνυμο",
+    "notes": "Σημειώσεις",
+    "editContact": "Επεξεργασία επαφής",
+    "editContactDesc": "Ενημερώστε τα στοιχεία της επαφής.",
+    "actions": "Ενέργειες"
   },
   "Listings": {
     "pageTitle": "Καταχωρήσεις",
@@ -280,7 +314,10 @@
     "maxPrice": "Μεγ. τιμή",
     "bedsShort": "υπν.",
     "bathsShort": "μπάνια",
-    "pricePlaceholder": "0"
+    "pricePlaceholder": "0",
+    "editListing": "Επεξεργασία καταχώρισης",
+    "publish": "Δημοσίευση",
+    "archive": "Αρχειοθέτηση"
   },
   "Settings": {
     "title": "Ρυθμίσεις",
@@ -351,7 +388,10 @@
     "enterpriseFeatureSla": "SLA guarantee",
     "enterpriseFeatureIntegrations": "Custom integrations",
     "listingLimit": "Το πλάνο {plan} επιτρέπει έως {limit} καταχωρήσεις. Αναβαθμίστε για περισσότερες.",
-    "memberLimit": "Το πλάνο {plan} επιτρέπει έως {limit} μέλη ομάδας. Αναβαθμίστε για περισσότερα."
+    "memberLimit": "Το πλάνο {plan} επιτρέπει έως {limit} μέλη ομάδας. Αναβαθμίστε για περισσότερα.",
+    "featureLocked": "Η λειτουργία {feature} είναι διαθέσιμη στο πρόγραμμα Pro.",
+    "customDomain": "προσαρμοσμένο domain",
+    "apiAccess": "πρόσβαση API"
   },
   "Deals": {
     "title": "Συμφωνίες",
@@ -368,7 +408,8 @@
     "dealCreated": "Η συμφωνία δημιουργήθηκε",
     "pipelineValue": "Αξία pipeline",
     "totalDeals": "Σύνολο συμφωνιών",
-    "stages": "Στάδια"
+    "stages": "Στάδια",
+    "moveStage": "Μετακίνηση σταδίου"
   },
   "Documents": {
     "title": "Έγγραφα",
@@ -461,7 +502,8 @@
     "typeReferral": "Παραπομπή",
     "typeBonus": "Μπόνους",
     "statusPending": "Εκκρεμεί",
-    "statusPaid": "Πληρωμένη"
+    "statusPaid": "Πληρωμένη",
+    "actions": "Ενέργειες"
   },
   "ListingDetail": {
     "backToCollection": "Πίσω στις Καταχωρήσεις",
@@ -553,21 +595,11 @@
     "emailSentTo": "Ειδοποιήσεις στο {email}",
     "newLead": "Νέο Lead",
     "newLeadDesc": "Όταν δημιουργείται νέο lead ή inquiry.",
-    "newOffer": "Νέα Προσφορά",
-    "newOfferDesc": "Όταν γίνεται offer σε καταχώρηση.",
-    "listingUpdates": "Ενημερώσεις Καταχωρήσεων",
-    "listingUpdatesDesc": "Όταν αλλάζει κατάσταση σε καταχώρηση.",
-    "weeklyDigest": "Weekly Digest",
-    "weeklyDigestDesc": "Σύνοψη δραστηριότητας κάθε Δευτέρα.",
-    "marketingUpdates": "Marketing & Ενημερώσεις",
-    "marketingEmails": "Email Μάρκετινγκ",
-    "marketingEmailsDesc": "Product updates, tips και προσφορές.",
     "notificationScope": "Scope",
     "scopeDesc": "Αυτές οι ρυθμίσεις αφορούν notifications από",
     "saving": "Αποθήκευση...",
     "savePreferences": "Αποθήκευση",
-    "emailNotificationsDesc": "Επιλέξτε ποια γεγονότα στέλνουν email.",
-    "marketingUpdatesDesc": "Περιστασιακά νέα από την ομάδα του Topos."
+    "emailNotificationsDesc": "Επιλέξτε ποια γεγονότα στέλνουν email."
   },
   "Company": {
     "basicInfo": "Βασικά Στοιχεία",

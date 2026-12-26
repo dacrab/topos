@@ -8,10 +8,12 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { deleteDocument } from "@/app/(dashboard)/documents/actions";
 import { DocumentPreview } from "@/components/dashboard/DocumentPreview";
 import { UploadDocumentForm } from "@/components/dashboard/UploadDocumentForm";
 import { Pagination } from "@/components/pagination";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { EmptyState, SectionHeader, TableShell } from "@/components/ui/page";
 import { document } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
@@ -136,6 +138,12 @@ export default async function DocumentsPage({
                       >
                         <Download className="h-4 w-4" />
                       </a>
+                      <ConfirmDelete
+                        id={doc.id}
+                        fieldName="documentId"
+                        label={doc.name}
+                        onDelete={deleteDocument}
+                      />
                     </td>
                   </tr>
                 );

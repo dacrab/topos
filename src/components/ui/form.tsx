@@ -55,6 +55,7 @@ export function Field({
   required?: boolean;
   type?: string;
   placeholder?: string;
+  defaultValue?: string | number | undefined;
   min?: string | number;
   max?: string | number;
   step?: string | number;
