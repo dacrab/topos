@@ -4,6 +4,7 @@ import {
   inviteTeamMemberSchema,
   notificationSettingsSchema,
   onboardingSchema,
+  pipelineStagesSchema,
   updateBrandingSchema,
   updateCompanySchema,
   updateMemberRoleSchema,
@@ -165,6 +166,21 @@ describe("updateCompanySchema", () => {
     const data = updateCompanySchema.parse({ companyEmail: "" });
     expect(data.companyEmail).toBe("");
   });
+
+  it("normalizes valid custom domains and rejects malformed ones", () => {
+    const data = updateCompanySchema.parse({ customDomain: "  Agency.Example.COM " });
+    expect(data.customDomain).toBe("agency.example.com");
+    expect(() => updateCompanySchema.parse({ customDomain: "not a domain" })).toThrow(
+      "Invalid custom domain",
+    );
+    expect(updateCompanySchema.parse({ customDomain: "" }).customDomain).toBe("");
+  });
+
+  it("rejects reserved slugs", () => {
+    expect(() => updateCompanySchema.parse({ slug: "dashboard" })).toThrow(
+      "This subdomain is reserved",
+    );
+  });
 });
 
 describe("updateBrandingSchema", () => {
@@ -203,6 +219,12 @@ describe("updateBrandingSchema", () => {
     expect(data.primary).toBe("#000000");
     expect(data.radius).toBe("8px");
   });
+
+  it("allows clearing a color or length with null", () => {
+    const data = updateBrandingSchema.parse({ primary: null, radius: null });
+    expect(data.primary).toBeNull();
+    expect(data.radius).toBeNull();
+  });
 });
 
 describe("onboardingSchema", () => {
@@ -218,6 +240,25 @@ describe("onboardingSchema", () => {
 
   it("rejects invalid slug", () => {
     expect(() => onboardingSchema.parse({ agencyName: "A", slug: "INVALID" })).toThrow();
+  });
+
+  it("rejects reserved and malformed slugs", () => {
+    expect(() => onboardingSchema.parse({ agencyName: "A", slug: "pricing" })).toThrow(
+      "This subdomain is reserved",
+    );
+    expect(() => onboardingSchema.parse({ agencyName: "A", slug: "-bad-" })).toThrow();
+  });
+});
+
+describe("pipelineStagesSchema", () => {
+  it("requires at least one stage and unique names", () => {
+    expect(() => pipelineStagesSchema.parse([])).toThrow("At least one stage is required");
+    expect(() =>
+      pipelineStagesSchema.parse([
+        { name: "New", order: 0 },
+        { name: "new", order: 1 },
+      ]),
+    ).toThrow("Stage names must be unique");
   });
 });
 

@@ -107,7 +107,7 @@ export function NewListingDialog() {
       }}
     >
       <DialogTrigger className="btn-primary btn-sm">{tc("newListing")}</DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto p-0 sm:max-w-[900px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[900px]" bodyClassName="p-0">
         <div className="border-b-2 border-foreground/85 px-6 py-5">
           <p className="meta-caps text-accent">01 / {tc("listings")}</p>
           <DialogTitle className="mt-2 card-title">{t("createListing")}</DialogTitle>

@@ -167,6 +167,27 @@ describe("POST /api/billing/webhook", () => {
     });
   });
 
+  it("keeps the current plan when an active subscription has an unknown product", async () => {
+    state.verify.mockReturnValue({
+      type: "subscription.updated",
+      data: {
+        status: "active",
+        product_id: "prod_unknown",
+        subscription_id: "sub_9",
+        customer_metadata: { tenant_id: "tenant-d" },
+        customer_id: "cust_d",
+      },
+    });
+
+    const res = await POST(request({}));
+    expect(res.status).toBe(200);
+    expect(state.updates[0]?.values).not.toHaveProperty("plan");
+    expect(state.updates[0]?.values).toMatchObject({
+      status: "active",
+      polarSubscriptionId: "sub_9",
+    });
+  });
+
   it("downgrades a canceled subscription for that tenant only", async () => {
     state.verify.mockReturnValue({
       type: "subscription.canceled",

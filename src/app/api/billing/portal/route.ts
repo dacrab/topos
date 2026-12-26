@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireTenant } from "@/lib/action-wrapper";
+import { getAuthenticatedTenant } from "@/lib/action-wrapper";
 import { getPortalUrl } from "@/lib/polar";
 
 export async function GET() {
-  const { tenant } = await requireTenant();
+  const ctx = await getAuthenticatedTenant();
+  if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { tenant } = ctx;
 
   return NextResponse.json({
     plan: tenant.plan,

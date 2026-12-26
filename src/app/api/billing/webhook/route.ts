@@ -20,6 +20,7 @@ const checkoutDataSchema = z.object({
 const subscriptionDataSchema = z.object({
   status: z.string().optional(),
   product_id: z.string().optional(),
+  subscription_id: z.string().nullish(),
   current_period_end: z.string().optional(),
   customer_id: z.string().nullish(),
   customer_metadata: customerMetadataSchema,
@@ -55,7 +56,7 @@ async function handleCheckoutEvent(eventData: CheckoutEventData) {
   await db
     .update(tenant)
     .set({
-      plan: plan?.productId ? plan.id : "free",
+      plan: plan?.id ?? "free",
       status: "active",
       polarSubscriptionId: eventData.subscription_id ?? "",
       polarCustomerId: eventData.customer_id ?? "",
@@ -75,7 +76,8 @@ async function handleSubscriptionActive(eventData: SubscriptionEventData) {
     .update(tenant)
     .set({
       status: eventData.status || "active",
-      plan: matched?.id ?? "free",
+      ...(matched && { plan: matched.id }),
+      polarSubscriptionId: eventData.subscription_id ?? undefined,
       polarCustomerId: eventData.customer_id ?? "",
       currentPeriodEnd: periodEnd ? new Date(periodEnd) : undefined,
     })

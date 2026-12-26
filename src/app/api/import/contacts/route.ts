@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { contact } from "@/db/schema";
-import { requireTenant } from "@/lib/action-wrapper";
+import { getAuthenticatedTenant } from "@/lib/action-wrapper";
 import { CONTACT_TYPES } from "@/lib/config";
 import { type CsvRecord, parseContactsCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
@@ -56,8 +56,16 @@ function buildRows(
 }
 
 export async function POST(request: Request) {
-  const { tenantId } = await requireTenant();
-  const formData = await request.formData();
+  const ctx = await getAuthenticatedTenant();
+  if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { tenantId } = ctx;
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return NextResponse.json({ imported: 0, errors: ["Invalid form data"] }, { status: 400 });
+  }
   const fileEntry = formData.get("file");
   const file = fileEntry instanceof File ? fileEntry : null;
 

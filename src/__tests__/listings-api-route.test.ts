@@ -120,4 +120,10 @@ describe("GET /api/v1/listings", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ limit: 50, offset: 0 });
   });
+
+  it("rejects fractional and non-finite pagination values", async () => {
+    const res = await GET(makeRequest({ "x-api-key": "tok_valid" }, "?limit=1.5&offset=Infinity"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ limit: 50, offset: 0 });
+  });
 });

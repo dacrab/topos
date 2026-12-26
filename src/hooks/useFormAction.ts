@@ -24,8 +24,9 @@ export function useFormAction(onResult?: (result: ActionResult) => void) {
           onResult?.(result);
           toast[result.success ? "success" : "error"](result.message);
         } catch (error) {
-          onResult?.({ success: false, message: error instanceof Error ? error.message : "" });
-          toast.error(t("somethingWentWrong"));
+          const message = error instanceof Error && error.message ? error.message : "";
+          onResult?.({ success: false, message });
+          toast.error(message || t("somethingWentWrong"));
         }
       });
     };

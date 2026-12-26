@@ -17,7 +17,6 @@ import type {
   CommissionStatus,
   CommissionType,
   ContactType,
-  DealStage,
   DealStatus,
   DocumentType,
   ListingStatus,
@@ -229,7 +228,7 @@ export const deal = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     name: text("name").notNull(),
-    stage: text("stage").$type<DealStage>().default("new").notNull(),
+    stage: text("stage").default("new").notNull(),
     status: text("status").$type<DealStatus>().default("active").notNull(),
     price: doublePrecision("price"),
     commission: doublePrecision("commission"),
@@ -271,10 +270,6 @@ export const deal = pgTable(
     commissionCheck: check(
       "chk_deal_commission_non_negative",
       sql`${table.commission} is null or ${table.commission} >= 0`,
-    ),
-    stageCheck: check(
-      "chk_deal_stage",
-      sql`${table.stage} in ('new', 'contacted', 'viewing', 'offer', 'negotiation', 'closed_won', 'closed_lost')`,
     ),
     statusCheck: check(
       "chk_deal_status",

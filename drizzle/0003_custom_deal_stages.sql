@@ -1,0 +1,1 @@
+ALTER TABLE "deal" DROP CONSTRAINT "chk_deal_stage";

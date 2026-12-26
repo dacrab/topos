@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { teamMember, tenant, user } from "@/db/schema";
 import { withUser } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
+import { isConstraintViolation } from "@/lib/db-errors";
 import type { ActionResult, TenantBranding } from "@/lib/types";
 import { onboardingSchema, validationError } from "@/lib/validation";
 
@@ -32,15 +33,20 @@ async function createOrUpdateTenant(
     return newTenant.id;
   }
 
-  await db
-    .update(tenant)
-    .set({
-      name: validatedData.agencyName,
-      slug: validatedData.slug,
-      branding,
-      onboardingCompleted: true,
-    })
-    .where(eq(tenant.id, tenantId));
+  try {
+    await db
+      .update(tenant)
+      .set({
+        name: validatedData.agencyName,
+        slug: validatedData.slug,
+        branding,
+        onboardingCompleted: true,
+      })
+      .where(eq(tenant.id, tenantId));
+  } catch (error) {
+    if (isConstraintViolation(error, "tenant_slug_unique")) throw new Error(conflictMessage);
+    throw error;
+  }
   return tenantId;
 }
 
@@ -71,7 +77,11 @@ export async function completeOnboarding(data: unknown): Promise<ActionResult> {
       return { success: false, message: t("subdomainTaken") };
     }
 
+    const [currentTenant] = dbUser?.tenantId
+      ? await db.select().from(tenant).where(eq(tenant.id, dbUser.tenantId)).limit(1)
+      : [];
     const branding: TenantBranding = {
+      ...(currentTenant?.branding ?? {}),
       ...(validatedData.phone && { phone: validatedData.phone }),
       ...(validatedData.email && { email: validatedData.email }),
       ...(validatedData.address && { address: validatedData.address }),

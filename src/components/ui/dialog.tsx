@@ -13,9 +13,11 @@ export const DialogDescription = BaseDialog.Description;
 
 export function DialogContent({
   className,
+  bodyClassName,
   children,
 }: {
   className?: string;
+  bodyClassName?: string;
   children: ReactNode;
 }) {
   const t = useTranslations("Common");
@@ -29,7 +31,7 @@ export function DialogContent({
           className,
         )}
       >
-        <div className="p-6">{children}</div>
+        <div className={cn("p-6", bodyClassName)}>{children}</div>
         <BaseDialog.Close className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-[2px] border border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
           <X className="h-4 w-4" />
           <span className="sr-only">{t("close")}</span>

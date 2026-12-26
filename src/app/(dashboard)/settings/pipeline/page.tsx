@@ -1,14 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import { SectionHeader } from "@/components/ui/page";
 import { requireTenant } from "@/lib/action-wrapper";
-import { DEAL_STAGES } from "@/lib/config";
+import { pipelineStages } from "@/lib/pipeline";
 import { PipelineEditor } from "./editor";
 
 export default async function PipelineSettingsPage() {
   const t = await getTranslations("Pipeline");
   const { tenant } = await requireTenant();
 
-  const stages = tenant.pipelineStages ?? DEAL_STAGES.map((name, i) => ({ name, order: i }));
+  const stages = pipelineStages(tenant.pipelineStages);
 
   return (
     <div className="space-y-6">

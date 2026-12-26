@@ -21,15 +21,18 @@ export function PipelineEditor({
   const [newStage, setNewStage] = useState("");
   const [isPending, startTransition] = useTransition();
 
+  const normalize = (list: { name: string; order: number }[]) =>
+    list.map((stage, order) => ({ ...stage, order }));
+
   const swap = (a: number, b: number) => {
     setStages((prev) => {
       const first = prev[a];
       const second = prev[b];
       if (!(first && second)) return prev;
       const next = [...prev];
-      next[a] = { ...second, order: a };
-      next[b] = { ...first, order: b };
-      return next;
+      next[a] = second;
+      next[b] = first;
+      return normalize(next);
     });
   };
 
@@ -42,13 +45,16 @@ export function PipelineEditor({
   };
 
   const addStage = () => {
-    if (!newStage.trim()) return;
-    setStages([...stages, { name: newStage.trim(), order: stages.length }]);
+    const name = newStage.trim();
+    if (!name) return;
+    if (stages.some((stage) => stage.name.toLowerCase() === name.toLowerCase())) return;
+    setStages(normalize([...stages, { name, order: stages.length }]));
     setNewStage("");
   };
 
   const removeStage = (i: number) => {
-    setStages(stages.filter((_, idx) => idx !== i).map((s, idx) => ({ ...s, order: idx })));
+    if (stages.length <= 1) return;
+    setStages(normalize(stages.filter((_, idx) => idx !== i)));
   };
 
   const save = () => {
@@ -72,14 +78,11 @@ export function PipelineEditor({
         bodyClassName="p-0"
       >
         <ol className="divide-y divide-border">
-          {stages.map((stage) => (
-            <li
-              key={`stage-${stage.name}-${stage.order}`}
-              className="flex items-center justify-between gap-3 px-4 py-3"
-            >
+          {stages.map((stage, index) => (
+            <li key={stage.name} className="flex items-center justify-between gap-3 px-4 py-3">
               <span className="flex min-w-0 items-center gap-3 text-sm font-medium">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-border font-mono text-micro text-accent tabular-nums">
-                  {String(stage.order + 1).padStart(2, "0")}
+                  {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="truncate">{stage.name}</span>
               </span>
@@ -89,8 +92,8 @@ export function PipelineEditor({
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => moveUp(stage.order)}
-                  disabled={stage.order === 0}
+                  onClick={() => moveUp(index)}
+                  disabled={index === 0}
                   aria-label={tc("moveUp")}
                 >
                   <ArrowUp className="h-4 w-4" />
@@ -100,8 +103,8 @@ export function PipelineEditor({
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => moveDown(stage.order)}
-                  disabled={stage.order === stages.length - 1}
+                  onClick={() => moveDown(index)}
+                  disabled={index === stages.length - 1}
                   aria-label={tc("moveDown")}
                 >
                   <ArrowDown className="h-4 w-4" />
@@ -111,7 +114,8 @@ export function PipelineEditor({
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => removeStage(stage.order)}
+                  onClick={() => removeStage(index)}
+                  disabled={stages.length <= 1}
                   aria-label={tc("remove")}
                 >
                   <Trash2 className="h-4 w-4" />

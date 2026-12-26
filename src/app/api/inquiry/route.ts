@@ -14,12 +14,12 @@ import { createInquiryRateLimiter } from "@/lib/rate-limit";
 import { dispatchWebhook } from "@/lib/webhook";
 
 const inquirySchema = z.object({
-  listingId: z.string().min(1),
-  name: z.string().min(1),
-  email: z.string().email(),
-  phone: z.string().optional(),
-  message: z.string().optional(),
-  subdomain: z.string().min(1),
+  listingId: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(200),
+  email: z.string().trim().email().max(320),
+  phone: z.string().trim().max(50).optional(),
+  message: z.string().trim().max(5000).optional(),
+  subdomain: z.string().trim().toLowerCase().min(1),
 });
 
 const rateLimiter = createInquiryRateLimiter();
@@ -37,6 +37,7 @@ function checkOrigin(request: Request): boolean {
   if (!origin) return true;
   try {
     const url = new URL(origin);
+    if (url.host === new URL(request.url).host) return true;
     if (url.host === new URL(appUrl()).host) return true;
     const rootDomain = rootDomainWithoutPort().toLowerCase();
     return url.hostname === rootDomain || url.hostname.endsWith(`.${rootDomain}`);
@@ -117,7 +118,13 @@ export async function POST(request: Request) {
   const [listingData] = await db
     .select()
     .from(listing)
-    .where(and(eq(listing.id, parsed.data.listingId), eq(listing.tenantId, tenant.id)))
+    .where(
+      and(
+        eq(listing.id, parsed.data.listingId),
+        eq(listing.tenantId, tenant.id),
+        eq(listing.status, "PUBLISHED"),
+      ),
+    )
     .limit(1);
   if (!listingData) return NextResponse.json({ error: "Listing not found" }, { status: 404 });
 

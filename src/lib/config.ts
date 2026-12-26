@@ -64,6 +64,27 @@ export const TEAM_ROLES = ["owner", "admin", "agent", "viewer"] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 const ADMIN_ROLES: TeamRole[] = ["owner", "admin"];
 
+const RESERVED_SLUGS = new Set([
+  "www",
+  "app",
+  "admin",
+  "api",
+  "staging",
+  "dashboard",
+  "settings",
+  "onboarding",
+  "sign-in",
+  "sign-up",
+  "invite",
+  "pricing",
+  "privacy",
+  "terms",
+]);
+
+export function isReservedSlug(slug: string): boolean {
+  return RESERVED_SLUGS.has(slug.trim().toLowerCase());
+}
+
 export function isTeamRole(role: string | undefined): role is TeamRole {
   return isOneOf(TEAM_ROLES, role);
 }
@@ -106,7 +127,6 @@ export const DEAL_STAGES = [
   "closed_won",
   "closed_lost",
 ] as const;
-export type DealStage = (typeof DEAL_STAGES)[number];
 
 export const DEAL_STATUSES = ["active", "completed", "cancelled"] as const;
 export type DealStatus = (typeof DEAL_STATUSES)[number];

@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { MAX_FILE_SIZE } from "./config";
+import { ALLOWED_IMAGE_TYPES, MAX_FILE_SIZE } from "./config";
 import type { UploadType } from "./types";
 
 type ImageValidationError = "imageTypeError" | "imageSizeError";
 
 export function validateImage(file: File): ImageValidationError | null {
-  if (!file.type.startsWith("image/")) return "imageTypeError";
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) return "imageTypeError";
   if (file.size > MAX_FILE_SIZE) return "imageSizeError";
   return null;
 }
@@ -21,7 +21,12 @@ export async function uploadFile(file: File, type: UploadType): Promise<string> 
   formData.append("type", type);
 
   const res = await fetch("/api/upload", { method: "POST", body: formData });
-  const body: unknown = await res.json();
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
   const parsed = uploadResponseSchema.safeParse(body);
   const url = parsed.success ? parsed.data.url : undefined;
   const error = parsed.success ? parsed.data.error : undefined;

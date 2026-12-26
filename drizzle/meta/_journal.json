@@ -22,6 +22,13 @@
       "when": 1797370928064,
       "tag": "0002_db_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798239438049,
+      "tag": "0003_custom_deal_stages",
+      "breakpoints": true
     }
   ]
 }

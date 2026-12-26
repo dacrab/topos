@@ -9,6 +9,9 @@ afterEach(() => {
 describe("validateImage", () => {
   it("rejects non-images and oversized files", () => {
     expect(validateImage(new File(["x"], "a.txt", { type: "text/plain" }))).toBe("imageTypeError");
+    expect(validateImage(new File(["<svg/>"], "a.svg", { type: "image/svg+xml" }))).toBe(
+      "imageTypeError",
+    );
 
     const oversized = new File([new Uint8Array(MAX_FILE_SIZE + 1)], "big.png", {
       type: "image/png",
@@ -49,6 +52,12 @@ describe("uploadFile", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({}), { status: 200 })),
+    );
+    await expect(uploadFile(file, "listing")).rejects.toThrow("Upload failed");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("<html>error</html>", { status: 502 })),
     );
     await expect(uploadFile(file, "listing")).rejects.toThrow("Upload failed");
   });

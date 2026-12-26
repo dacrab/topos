@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { UploadType } from "@/lib/types";
 import { uploadFile, validateImage } from "@/lib/upload";
@@ -11,6 +11,15 @@ export function useImageUpload(initialUrl: string | null | undefined, uploadType
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState(initialUrl || "");
   const inputRef = useRef<HTMLInputElement>(null);
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
+
+  useEffect(() => {
+    return () => {
+      const current = previewRef.current;
+      if (current.startsWith("blob:")) URL.revokeObjectURL(current);
+    };
+  }, []);
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];

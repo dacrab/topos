@@ -3,7 +3,7 @@
 import { ArrowRight, Building2, Check, CheckCircle2, Compass } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/form";
@@ -19,6 +19,7 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [step, setStep] = useState<Step>("agency");
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [form, setForm] = useState({
     agencyName: "",
     slug: "",
@@ -27,6 +28,12 @@ export default function OnboardingPage() {
     address: "",
     website: "",
   });
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    };
+  }, []);
 
   const update = (field: keyof typeof form, value: string) => {
     const next = { ...form, [field]: value };
@@ -44,7 +51,7 @@ export default function OnboardingPage() {
       const result = await completeOnboarding(data);
       if (result.success) {
         setStep("complete");
-        setTimeout(() => router.push("/dashboard"), 2000);
+        redirectTimer.current = setTimeout(() => router.push("/dashboard"), 2000);
       } else {
         toast.error(result.message || t("saveFailed"));
       }

@@ -47,12 +47,12 @@ export async function acceptInvitation(invitationId: string): Promise<ActionResu
         role: inv.role,
       })
       .onConflictDoNothing({ target: [teamMember.userId, teamMember.tenantId] });
-    await db
-      .update(user)
-      .set({ tenantId: inv.tenantId })
-      .where(and(eq(user.id, userId), isNull(user.tenantId)));
   }
 
+  await db
+    .update(user)
+    .set({ tenantId: inv.tenantId })
+    .where(and(eq(user.id, userId), isNull(user.tenantId)));
   await db.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, invitationId));
 
   revalidatePath("/dashboard");

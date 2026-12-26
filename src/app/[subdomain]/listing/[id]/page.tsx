@@ -20,7 +20,9 @@ async function getListingData(subdomain: string, id: string) {
   const [listingData] = await db
     .select()
     .from(listing)
-    .where(and(eq(listing.id, id), eq(listing.tenantId, tenant.id)))
+    .where(
+      and(eq(listing.id, id), eq(listing.tenantId, tenant.id), eq(listing.status, "PUBLISHED")),
+    )
     .limit(1);
   if (!listingData) notFound();
 

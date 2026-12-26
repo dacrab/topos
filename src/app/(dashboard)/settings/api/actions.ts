@@ -11,11 +11,31 @@ import type { ActionResult } from "@/lib/types";
 import { validationError } from "@/lib/validation";
 import { WEBHOOK_EVENTS } from "@/lib/webhook";
 
+function isPublicHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return false;
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (
+      host === "localhost" ||
+      host === "::1" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal")
+    ) {
+      return false;
+    }
+    if (host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.")) {
+      return false;
+    }
+    if (host.startsWith("127.") || host.startsWith("0.")) return false;
+    return !/^172\.(1[6-9]|2\d|3[01])\./.test(host);
+  } catch {
+    return false;
+  }
+}
+
 const webhookInputSchema = z.object({
-  url: z
-    .string()
-    .url()
-    .refine((url) => url.startsWith("https://"), "Webhook URL must be HTTPS"),
+  url: z.string().url().refine(isPublicHttpsUrl, "Webhook URL must be a public HTTPS URL"),
   events: z.array(z.enum(WEBHOOK_EVENTS)).min(1, "Select at least one event"),
 });
 

@@ -147,17 +147,6 @@ export function BrandingForm({ tenant }: BrandingFormProps) {
 
   const handleSubmit = run(updateBranding, {
     beforeSubmit: async (formData) => {
-      const cleanupField = (name: string, regex: RegExp) => {
-        const raw = formData.get(name)?.toString() ?? "";
-        const trimmed = raw.trim();
-        if (!(trimmed && regex.test(trimmed))) {
-          formData.delete(name);
-        }
-      };
-
-      for (const name of COLOR_FIELDS) cleanupField(name, HEX_COLOR);
-      cleanupField("radius", CSS_LENGTH);
-
       const logoUrl = await logo.upload();
       formData.set("logoUrl", logoUrl);
     },

@@ -23,6 +23,7 @@ export async function sendEmail({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ from, to, subject, html }),
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (!res.ok) {

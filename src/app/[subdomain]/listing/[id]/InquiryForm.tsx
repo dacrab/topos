@@ -16,20 +16,23 @@ export function InquiryForm({ listingId, subdomain }: { listingId: string; subdo
     setStatus("loading");
 
     const form = new FormData(e.currentTarget);
-    const res = await fetch("/api/inquiry", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        listingId,
-        subdomain,
-        name: form.get("name"),
-        email: form.get("email"),
-        phone: form.get("phone"),
-        message: form.get("message"),
-      }),
-    });
-
-    setStatus(res.ok ? "success" : "error");
+    try {
+      const res = await fetch("/api/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId,
+          subdomain,
+          name: form.get("name"),
+          email: form.get("email"),
+          phone: form.get("phone"),
+          message: form.get("message"),
+        }),
+      });
+      setStatus(res.ok ? "success" : "error");
+    } catch {
+      setStatus("error");
+    }
   }
 
   if (status === "success") {

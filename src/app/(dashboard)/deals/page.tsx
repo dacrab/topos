@@ -6,10 +6,10 @@ import { EmptyState, SectionHeader } from "@/components/ui/page";
 import { StatCard } from "@/components/ui/stat";
 import { contact, deal, teamMember, user } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
-import { DEAL_STAGES } from "@/lib/config";
 import { db } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
+import { pipelineStages } from "@/lib/pipeline";
 
 export const generateMetadata = () => pageMetadata("Deals");
 
@@ -18,9 +18,7 @@ export default async function DealsPage() {
   const locale = await getLocale();
   const { tenantId, tenant } = await requireTenant();
 
-  const stages = (tenant.pipelineStages ?? DEAL_STAGES.map((name, i) => ({ name, order: i })))
-    .slice()
-    .sort((a, b) => a.order - b.order);
+  const stages = pipelineStages(tenant.pipelineStages);
 
   const deals = await db
     .select({

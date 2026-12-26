@@ -8,19 +8,20 @@ function fileExtension(url: string): string {
   }
 }
 
-const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "svg", "avif"];
-const SPREADSHEET_EXTENSIONS = ["csv", "xls", "xlsx"];
-const ARCHIVE_EXTENSIONS = ["zip", "rar", "7z", "tar", "gz"];
+const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "gif", "webp", "svg", "avif"]);
+const SPREADSHEET_EXTENSIONS = new Set(["csv", "xls", "xlsx"]);
+const ARCHIVE_EXTENSIONS = new Set(["zip", "rar", "7z", "tar", "gz"]);
+const DOCUMENT_EXTENSIONS = new Set(["doc", "docx", "txt", "rtf", "odt"]);
 
 export type FileKind = "image" | "pdf" | "spreadsheet" | "archive" | "document" | "other";
 
 export function fileKind(url: string): FileKind {
   const ext = fileExtension(url);
-  if (IMAGE_EXTENSIONS.includes(ext)) return "image";
+  if (IMAGE_EXTENSIONS.has(ext)) return "image";
   if (ext === "pdf") return "pdf";
-  if (SPREADSHEET_EXTENSIONS.includes(ext)) return "spreadsheet";
-  if (ARCHIVE_EXTENSIONS.includes(ext)) return "archive";
-  if (["doc", "docx", "txt", "rtf", "odt"].includes(ext)) return "document";
+  if (SPREADSHEET_EXTENSIONS.has(ext)) return "spreadsheet";
+  if (ARCHIVE_EXTENSIONS.has(ext)) return "archive";
+  if (DOCUMENT_EXTENSIONS.has(ext)) return "document";
   return "other";
 }
 

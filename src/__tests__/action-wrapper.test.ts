@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { teamMember, tenant, user } from "@/db/schema";
-import { requireTenant, withTenant, withUser } from "@/lib/action-wrapper";
+import { getAuthenticatedTenant, requireTenant, withTenant, withUser } from "@/lib/action-wrapper";
 import { compileSql } from "./sql";
 
 const clerk = vi.hoisted(() => ({
@@ -258,6 +258,28 @@ describe("withTenant", () => {
 
     await expect(withTenant(async ({ tenantId }) => tenantId)).resolves.toBe("tenant-1");
     expect(dbState.conditions.some((info) => info.sql.includes('"teamMember"'))).toBe(false);
+  });
+});
+
+describe("getAuthenticatedTenant", () => {
+  it("returns null when unauthenticated", async () => {
+    clerk.auth.mockResolvedValue({ userId: null });
+    await expect(getAuthenticatedTenant()).resolves.toBeNull();
+  });
+
+  it("returns the caller's tenant context", async () => {
+    const ctx = await getAuthenticatedTenant();
+    expect(ctx?.userId).toBe("user-1");
+    expect(ctx?.tenantId).toBe("tenant-1");
+    expect(ctx?.tenant.name).toBe("Test Agency");
+  });
+
+  it("returns null when the user has no workspace", async () => {
+    dbState.selectHandler = ({ table }) => {
+      if (table === user) return [{ id: "user-1", email: "u@example.com", tenantId: null }];
+      return [];
+    };
+    await expect(getAuthenticatedTenant()).resolves.toBeNull();
   });
 });
 

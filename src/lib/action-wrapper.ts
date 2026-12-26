@@ -55,7 +55,12 @@ type TenantCtx = {
 };
 
 function safeReturnTo(path: string | null): string {
-  if (!path?.startsWith("/") || path.startsWith("//") || path.includes("://")) {
+  if (
+    !path?.startsWith("/") ||
+    path.startsWith("//") ||
+    path.includes("\\") ||
+    path.includes("://")
+  ) {
     return "/dashboard";
   }
   return path;
@@ -94,9 +99,23 @@ export async function withUser<T>(
   try {
     const userId = (await auth()).userId;
     if (!userId) return { success: false, message: "Not authenticated" };
+    const dbUser = await findOrCreateUser(userId);
+    if (!dbUser) return { success: false, message: "Not authenticated" };
     return await handler(userId);
   } catch (error) {
     return handleError(error);
+  }
+}
+
+/** Tenant context for API routes, where redirecting to sign-in is not appropriate. */
+export async function getAuthenticatedTenant(): Promise<TenantCtx | null> {
+  const userId = (await auth()).userId;
+  if (!userId) return null;
+  try {
+    const t = await getCurrentTenant(userId);
+    return { userId, tenantId: t.id, tenant: t };
+  } catch {
+    return null;
   }
 }
 

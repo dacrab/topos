@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireTenant } from "@/lib/action-wrapper";
+import { getAuthenticatedTenant } from "@/lib/action-wrapper";
 import { appUrl } from "@/lib/config";
-import { getPlan } from "@/lib/plans";
+import { PLANS } from "@/lib/plans";
 import { createCheckout } from "@/lib/polar";
 
 const checkoutSchema = z.object({
@@ -10,7 +10,9 @@ const checkoutSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const { tenantId } = await requireTenant();
+  const ctx = await getAuthenticatedTenant();
+  if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
   let body: unknown;
   try {
     body = await req.json();
@@ -22,7 +24,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
   const { planId } = parsed.data;
-  const plan = getPlan(planId);
+  const plan = PLANS.find((candidate) => candidate.id === planId);
+  if (!plan) {
+    return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
+  }
   if (!plan.productId) {
     return NextResponse.json(
       {
@@ -37,7 +42,7 @@ export async function POST(req: Request) {
 
   const checkout = await createCheckout({
     productId: plan.productId,
-    tenantId,
+    tenantId: ctx.tenantId,
     planId,
     successUrl: `${appUrl()}/settings/billing?success=true`,
     cancelUrl: `${appUrl()}/settings/billing?canceled=true`,

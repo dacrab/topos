@@ -44,6 +44,7 @@ export async function dispatchWebhook(
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Webhook-Signature": signature },
         body,
+        redirect: "manual",
         signal: AbortSignal.timeout(5_000),
       });
       if (!res.ok) throw new Error(`Webhook responded with ${res.status}`);

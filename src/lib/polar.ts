@@ -24,13 +24,15 @@ async function polarPost(path: string, body: Record<string, unknown>): Promise<u
     method: "POST",
     headers: polarHeaders(),
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
   });
-  const data: unknown = await res.json();
+  const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const parsed = polarErrorSchema.safeParse(data);
     const err = parsed.success ? parsed.data : {};
-    throw new Error(err.detail?.[0]?.msg || err.error || "Polar API error");
+    throw new Error(err.detail?.[0]?.msg || err.error || `Polar API error (${res.status})`);
   }
+  if (data === null) throw new Error("Polar API returned an invalid response");
   return data;
 }
 
@@ -57,5 +59,5 @@ export async function createCheckout(args: {
 }
 
 export function getPortalUrl(customerId: string): string {
-  return `https://polar.sh/customers/${customerId}/portal`;
+  return `https://polar.sh/customers/${encodeURIComponent(customerId)}/portal`;
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LISTING_STATUSES, TEAM_ROLES } from "./config";
+import { isReservedSlug, LISTING_STATUSES, TEAM_ROLES } from "./config";
 import { CSS_LENGTH, HEX_COLOR } from "./css-validation";
 import type { ActionResult } from "./types";
 
@@ -13,18 +13,26 @@ export function validationError(error: z.ZodError): ActionResult {
 /** Only browser-navigable URLs: blocks `javascript:` and other schemes. */
 const httpUrl = z
   .string()
+  .trim()
   .url()
   .refine((value) => /^https?:\/\//i.test(value), "Enter a valid http(s) URL");
 
 const optionalHttpUrl = z.union([httpUrl, z.literal(""), z.null()]).optional();
 
-const optionalEmail = z.union([z.string().email(), z.literal("")]);
+const optionalEmail = z.union([z.string().trim().email(), z.literal("")]);
+
+const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const DOMAIN_PATTERN =
+  /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 const slugField = (message: string) =>
   z
     .string()
+    .trim()
     .min(1)
-    .regex(/^[a-z0-9-]+$/, message);
+    .max(63)
+    .regex(SLUG_PATTERN, message)
+    .refine((value) => !isReservedSlug(value), "This subdomain is reserved");
 
 export const tenantBrandingSchema = z.object({
   primary: z.string().nullable().optional(),
@@ -67,17 +75,17 @@ export const listingAddressSchema = z.object({
 });
 
 export const createListingSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().optional().nullable(),
+  title: z.string().trim().min(1, "Title is required"),
+  description: z.string().trim().optional().nullable(),
   price: z.number().positive("Price must be positive"),
   status: z.enum(LISTING_STATUSES).default("DRAFT"),
-  images: z.array(z.string()).default([]),
+  images: z.array(httpUrl).default([]),
   features: listingFeaturesSchema,
   address: listingAddressSchema,
 });
 
 export const updateProfileSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z.string().trim().min(1, "Name is required"),
   image: optionalHttpUrl,
 });
 
@@ -90,7 +98,7 @@ export const notificationSettingsSchema = z.object({
 });
 
 export const inviteTeamMemberSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().trim().toLowerCase().email("Invalid email address"),
   role: z.enum(TEAM_ROLES).default("agent"),
 });
 
@@ -99,25 +107,37 @@ export const updateMemberRoleSchema = z.object({
   role: z.enum(TEAM_ROLES),
 });
 
+const optionalColor = z.string().trim().regex(HEX_COLOR, "Invalid color").nullable().optional();
+const optionalLength = z.string().trim().regex(CSS_LENGTH, "Invalid length").nullable().optional();
+
 export const updateBrandingSchema = z.object({
-  name: z.string().min(1).optional(),
+  name: z.string().trim().min(1).optional(),
   logoUrl: optionalHttpUrl,
-  primary: z.string().trim().regex(HEX_COLOR, "Invalid color").optional(),
-  darkPrimary: z.string().trim().regex(HEX_COLOR, "Invalid color").optional(),
-  accent: z.string().trim().regex(HEX_COLOR, "Invalid color").optional(),
-  darkAccent: z.string().trim().regex(HEX_COLOR, "Invalid color").optional(),
-  radius: z.string().trim().regex(CSS_LENGTH, "Invalid length").optional(),
+  primary: optionalColor,
+  darkPrimary: optionalColor,
+  accent: optionalColor,
+  darkAccent: optionalColor,
+  radius: optionalLength,
 });
 
 export const updateCompanySchema = z.object({
-  name: z.string().min(1).nullable().optional(),
+  name: z.string().trim().min(1).nullable().optional(),
   slug: slugField("Slug must be lowercase alphanumeric with hyphens").nullable().optional(),
-  customDomain: z.string().nullable().optional(),
-  phone: z.string().nullable().optional(),
+  customDomain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .nullable()
+    .optional()
+    .refine(
+      (value) => value == null || value === "" || DOMAIN_PATTERN.test(value),
+      "Invalid custom domain",
+    ),
+  phone: z.string().trim().nullable().optional(),
   companyEmail: optionalEmail.nullable().optional(),
   website: optionalHttpUrl,
-  address: z.string().nullable().optional(),
-  description: z.string().nullable().optional(),
+  address: z.string().trim().nullable().optional(),
+  description: z.string().trim().nullable().optional(),
   socialFacebook: optionalHttpUrl,
   socialInstagram: optionalHttpUrl,
   socialTwitter: optionalHttpUrl,
@@ -127,20 +147,25 @@ export const updateCompanySchema = z.object({
 export const onboardingSchema = z.object({
   agencyName: z.string().trim().min(1, "Agency name is required"),
   slug: slugField("Subdomain must be lowercase alphanumeric with hyphens"),
-  phone: z.string().optional(),
+  phone: z.string().trim().optional(),
   email: optionalEmail.optional(),
-  address: z.string().optional(),
+  address: z.string().trim().optional(),
   website: optionalHttpUrl,
 });
 
 export const pipelineStagesSchema = z
   .array(
     z.object({
-      name: z.string().min(1).max(60),
+      name: z.string().trim().min(1).max(60),
       order: z.number().int().min(0),
     }),
   )
-  .max(30);
+  .min(1, "At least one stage is required")
+  .max(30)
+  .refine(
+    (stages) => new Set(stages.map((stage) => stage.name.toLowerCase())).size === stages.length,
+    "Stage names must be unique",
+  );
 
 export type TenantBranding = z.infer<typeof tenantBrandingSchema>;
 export type ListingFeatures = z.infer<typeof listingFeaturesSchema>;

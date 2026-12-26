@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatchWebhook } from "@/lib/webhook";
 import { compileSql } from "./sql";
@@ -42,12 +42,13 @@ beforeEach(() => {
 
 describe("dispatchWebhook", () => {
   it("signs and posts only active hooks subscribed to the event", async () => {
+    const secret = randomUUID();
     state.hooks = [
       {
         id: "hook-1",
         url: "https://hooks.example/a",
         events: ["contact.created"],
-        secret: "secret-1",
+        secret,
         active: true,
       },
       {
@@ -80,7 +81,7 @@ describe("dispatchWebhook", () => {
     const headers = init.headers as Record<string, string>;
     expect(headers["Content-Type"]).toBe("application/json");
     const body = init.body as string;
-    const expected = createHmac("sha256", "secret-1").update(body).digest("hex");
+    const expected = createHmac("sha256", secret).update(body).digest("hex");
     expect(headers["X-Webhook-Signature"]).toBe(expected);
     expect(JSON.parse(body)).toEqual({
       event: "contact.created",
@@ -88,6 +89,7 @@ describe("dispatchWebhook", () => {
       timestamp: expect.any(Number),
     });
     expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.redirect).toBe("manual");
   });
 
   it("captures non-ok responses without throwing", async () => {

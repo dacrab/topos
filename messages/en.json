@@ -83,6 +83,8 @@
     "teamMemberNotFound": "Team member not found",
     "ownerRoleModifyForbidden": "Only owners can modify owner roles",
     "ownerRoleAssignForbidden": "Only owners can assign owner role",
+    "lastOwnerForbidden": "Cannot demote the last owner",
+    "invalidStage": "Invalid deal stage",
     "roleUpdated": "Role updated successfully",
     "memberIdRequired": "Member ID required",
     "ownerRemoveForbidden": "Cannot remove the owner",

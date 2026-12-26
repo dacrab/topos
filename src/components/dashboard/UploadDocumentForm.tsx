@@ -6,7 +6,7 @@ import { uploadDocument } from "@/app/(dashboard)/documents/actions";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Label } from "@/components/ui/form";
 import { InlineForm } from "@/components/ui/inline-form";
-import { DOCUMENT_TYPES } from "@/lib/config";
+import { ALLOWED_DOCUMENT_TYPES, DOCUMENT_TYPES } from "@/lib/config";
 import { DOCUMENT_TYPE_LABELS, labelOptions } from "@/lib/labels";
 
 export function UploadDocumentForm() {
@@ -28,7 +28,14 @@ export function UploadDocumentForm() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="file">{t("file")}</Label>
-          <input id="file" name="file" type="file" required className="text-sm" />
+          <input
+            id="file"
+            name="file"
+            type="file"
+            required
+            accept={ALLOWED_DOCUMENT_TYPES.join(",")}
+            className="text-sm"
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="type">{t("type")}</Label>

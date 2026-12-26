@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import type { z } from "zod";
@@ -94,6 +94,7 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
         .limit(1);
       if (existingMember) return { success: false, message: t("alreadyTeamMember") };
 
+      const now = new Date();
       const [existingInvite] = await db
         .select()
         .from(invitation)
@@ -105,17 +106,29 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
           ),
         )
         .limit(1);
-      if (existingInvite) return { success: false, message: t("invitationPending") };
+      if (existingInvite) {
+        if (existingInvite.expiresAt > now) {
+          return { success: false, message: t("invitationPending") };
+        }
+        // Expired invitations must not permanently block re-inviting the same email.
+        await db.delete(invitation).where(eq(invitation.id, existingInvite.id));
+      }
 
-      // Pending invitations reserve seats — count them against the team member limit
+      // Pending, unexpired invitations reserve seats — count them against the team member limit
       const [pendingInvite] = await db
         .select({ count: count() })
         .from(invitation)
-        .where(and(eq(invitation.tenantId, tenantId), eq(invitation.status, "pending")));
+        .where(
+          and(
+            eq(invitation.tenantId, tenantId),
+            eq(invitation.status, "pending"),
+            gt(invitation.expiresAt, now),
+          ),
+        );
       const hit = await checkPlanLimit(tenantId, "teamMembers", pendingInvite?.count ?? 0);
       if (hit) return { success: false, message: await planLimitMessage(hit) };
 
-      const expiresAt = new Date();
+      const expiresAt = new Date(now);
       expiresAt.setDate(expiresAt.getDate() + 7);
       const created = await insertPendingInvitation({
         email: data.email,
@@ -151,13 +164,17 @@ export async function updateMemberRole(formData: FormData): Promise<ActionResult
       });
       if (!parsed.success) return validationError(parsed.error);
 
-      const [callerMember, [targetMember]] = await Promise.all([
+      const [callerMember, [targetMember], [ownerCount]] = await Promise.all([
         getMembership(userId, tenantId),
         db
           .select({ role: teamMember.role })
           .from(teamMember)
           .where(and(eq(teamMember.id, parsed.data.memberId), eq(teamMember.tenantId, tenantId)))
           .limit(1),
+        db
+          .select({ count: count() })
+          .from(teamMember)
+          .where(and(eq(teamMember.tenantId, tenantId), eq(teamMember.role, "owner"))),
       ]);
 
       if (!targetMember) return { success: false, message: t("teamMemberNotFound") };
@@ -165,6 +182,12 @@ export async function updateMemberRole(formData: FormData): Promise<ActionResult
         return { success: false, message: t("ownerRoleModifyForbidden") };
       if (parsed.data.role === "owner" && callerMember?.role !== "owner")
         return { success: false, message: t("ownerRoleAssignForbidden") };
+      if (
+        targetMember.role === "owner" &&
+        parsed.data.role !== "owner" &&
+        (ownerCount?.count ?? 0) <= 1
+      )
+        return { success: false, message: t("lastOwnerForbidden") };
 
       await db
         .update(teamMember)
@@ -195,6 +218,16 @@ export async function removeMember(formData: FormData): Promise<ActionResult> {
       await db
         .delete(teamMember)
         .where(and(eq(teamMember.id, memberId), eq(teamMember.tenantId, tenantId)));
+      // Users point at their active workspace; clear it when that membership is removed.
+      const [nextMembership] = await db
+        .select({ tenantId: teamMember.tenantId })
+        .from(teamMember)
+        .where(eq(teamMember.userId, target.userId))
+        .limit(1);
+      await db
+        .update(user)
+        .set({ tenantId: nextMembership?.tenantId ?? null })
+        .where(and(eq(user.id, target.userId), eq(user.tenantId, tenantId)));
       revalidatePath("/settings/team");
       return { success: true, message: t("teamMemberRemoved") };
     },
@@ -226,7 +259,7 @@ function companyFormFields(formData: FormData): CompanyData {
   return {
     name: get("name"),
     slug: get("slug"),
-    customDomain: get("customDomain"),
+    customDomain: formData.has("customDomain") ? get("customDomain") : undefined,
     phone: get("phone"),
     companyEmail: get("companyEmail"),
     website: get("website"),
@@ -262,7 +295,7 @@ export async function updateCompany(formData: FormData): Promise<ActionResult> {
           .set({
             ...(typeof data.name === "string" && { name: data.name }),
             ...(typeof data.slug === "string" && { slug: data.slug }),
-            customDomain: data.customDomain || null,
+            ...(data.customDomain !== undefined && { customDomain: data.customDomain || null }),
             branding: {
               ...currentBranding,
               ...definedFields({
@@ -293,6 +326,11 @@ export async function updateCompany(formData: FormData): Promise<ActionResult> {
   );
 }
 
+function nullableField(value: string | null | undefined): string | null | undefined {
+  if (value === undefined) return undefined;
+  return value || null;
+}
+
 export async function updateBranding(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId, tenant: currentTenant }) => {
@@ -321,11 +359,11 @@ export async function updateBranding(formData: FormData): Promise<ActionResult> 
           branding: {
             ...currentBranding,
             ...definedFields({
-              primary: data.primary,
-              darkPrimary: data.darkPrimary,
-              accent: data.accent,
-              darkAccent: data.darkAccent,
-              radius: data.radius,
+              primary: nullableField(data.primary),
+              darkPrimary: nullableField(data.darkPrimary),
+              accent: nullableField(data.accent),
+              darkAccent: nullableField(data.darkAccent),
+              radius: nullableField(data.radius),
             }),
           },
         })

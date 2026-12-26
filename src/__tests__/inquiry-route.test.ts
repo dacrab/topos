@@ -176,7 +176,10 @@ describe("POST /api/inquiry", () => {
     const listingQuery = dbState.conditions.find((info) => info.table === listing);
     expect(listingQuery?.sql).toContain('"listing"."id"');
     expect(listingQuery?.sql).toContain('"listing"."tenantId"');
-    expect(listingQuery?.params).toEqual(expect.arrayContaining(["listing-1", "tenant-a"]));
+    expect(listingQuery?.sql).toContain('"listing"."status"');
+    expect(listingQuery?.params).toEqual(
+      expect.arrayContaining(["listing-1", "tenant-a", "PUBLISHED"]),
+    );
   });
 
   it("records the inquiry in the resolved tenant and notifies the tenant's agent", async () => {

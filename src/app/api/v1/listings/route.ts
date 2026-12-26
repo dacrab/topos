@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { apiKey, listing } from "@/db/schema";
 import { db } from "@/lib/db";
+import { parseBoundedInt } from "@/lib/pagination";
 
 const LISTING_API_COLUMNS = {
   id: listing.id,
@@ -28,8 +29,8 @@ export async function GET(request: Request) {
   if (!found) return NextResponse.json({ error: "Invalid API key" }, { status: 401 });
 
   const url = new URL(request.url);
-  const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 50, 1), 100);
-  const offset = Math.max(Number(url.searchParams.get("offset")) || 0, 0);
+  const limit = parseBoundedInt(url.searchParams.get("limit"), 50, 1, 100);
+  const offset = parseBoundedInt(url.searchParams.get("offset"), 0, 0, Number.MAX_SAFE_INTEGER);
 
   const [listings] = await Promise.all([
     db

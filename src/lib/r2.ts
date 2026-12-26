@@ -47,6 +47,7 @@ async function putObject(url: string, body: BodyInit, contentType: string): Prom
       method: "PUT",
       headers: { "Content-Type": contentType },
       body,
+      signal: AbortSignal.timeout(30_000),
     });
     if (res.ok) return;
 
