@@ -9,12 +9,23 @@ import { formatCurrency } from "@/lib/format";
 import type { Plan } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
-const redirectResponseSchema = z.object({ url: z.string().nullable().optional() });
+// Only Polar's own checkout/portal may be navigated to; the payload is remote input.
+const POLAR_HOSTS = new Set(["polar.sh", "www.polar.sh", "sandbox.polar.sh"]);
+const redirectResponseSchema = z.object({
+  url: z
+    .url()
+    .refine((value) => {
+      const { protocol, hostname } = new URL(value);
+      return protocol === "https:" && POLAR_HOSTS.has(hostname);
+    })
+    .nullable()
+    .optional(),
+});
 
-async function redirectTo(url: string, init?: RequestInit) {
-  const res = await fetch(url, init);
+async function redirectTo(endpoint: string, init?: RequestInit) {
+  const res = await fetch(endpoint, init);
   const parsed = redirectResponseSchema.safeParse(await res.json());
-  if (parsed.success && parsed.data.url) window.location.href = parsed.data.url;
+  if (parsed.success && parsed.data.url) window.location.assign(parsed.data.url);
 }
 
 const redirectToCheckout = (planId: string) => () =>
@@ -50,7 +61,7 @@ export function PlanCard({ plan, currentPlan }: { plan: Plan; currentPlan: strin
 
       <div className="mt-5 flex items-baseline gap-1">
         <span className="font-display text-3xl leading-none tracking-[-0.03em] tabular-nums">
-          {formatCurrency(plan.price, false, locale)}
+          {formatCurrency(plan.price, locale)}
         </span>
         <span className="meta-caps text-muted-foreground">/{t("month")}</span>
       </div>

@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { UploadType } from "@/lib/types";
 import { uploadFile, validateImage } from "@/lib/upload";
+import type { UploadType } from "@/lib/validation";
 
 export function useImageUpload(initialUrl: string | null | undefined, uploadType: UploadType) {
   const t = useTranslations("Common");

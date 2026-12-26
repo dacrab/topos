@@ -7,11 +7,11 @@ import { updateBranding } from "@/app/(dashboard)/settings/actions";
 import { FormSubmitButton, Label } from "@/components/ui/form";
 import { ImageUploadField } from "@/components/ui/image-upload";
 import { Input } from "@/components/ui/input";
-import { FormSection } from "@/components/ui/page";
+import { Panel } from "@/components/ui/page";
 import { useFormAction } from "@/hooks/useFormAction";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import { CSS_LENGTH, contrastRatio, HEX_COLOR } from "@/lib/css-validation";
-import type { TenantBranding } from "@/lib/types";
+import type { TenantBranding } from "@/lib/validation";
 
 const LIGHT_BACKGROUND = "#f8f7f4";
 const DARK_BACKGROUND = "#0e100f";
@@ -162,7 +162,7 @@ export function BrandingForm({ tenant }: BrandingFormProps) {
 
   return (
     <form action={handleSubmit} className="max-w-2xl space-y-6">
-      <FormSection
+      <Panel
         title={t("identity")}
         description={t("identityDesc")}
         icon={<Palette className="h-4 w-4" />}
@@ -186,9 +186,9 @@ export function BrandingForm({ tenant }: BrandingFormProps) {
             disabled={isPending}
           />
         </div>
-      </FormSection>
+      </Panel>
 
-      <FormSection
+      <Panel
         title={t("colors")}
         description={t("colorsDesc")}
         icon={<Droplets className="h-4 w-4" />}
@@ -208,13 +208,9 @@ export function BrandingForm({ tenant }: BrandingFormProps) {
             t={t}
           />
         ))}
-      </FormSection>
+      </Panel>
 
-      <FormSection
-        title={t("shape")}
-        description={t("shapeDesc")}
-        icon={<Ruler className="h-4 w-4" />}
-      >
+      <Panel title={t("shape")} description={t("shapeDesc")} icon={<Ruler className="h-4 w-4" />}>
         <div className="space-y-2">
           <Label htmlFor="radius">{t("borderRadius")}</Label>
           <Input
@@ -227,7 +223,7 @@ export function BrandingForm({ tenant }: BrandingFormProps) {
           {radiusError && <p className="text-xs text-destructive">{t("invalidLength")}</p>}
           <p className="text-xs text-muted-foreground">{t("radiusHint")}</p>
         </div>
-      </FormSection>
+      </Panel>
 
       <FormSubmitButton
         isPending={isPending}

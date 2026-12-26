@@ -1,5 +1,5 @@
 import { Bath, Bed, Calendar, Maximize } from "lucide-react";
-import type { ListingFeatures } from "@/lib/types";
+import type { ListingFeatures } from "@/lib/validation";
 
 export function ListingFeatureGrid({
   features,

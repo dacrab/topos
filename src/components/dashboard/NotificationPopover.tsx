@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ACTIVITY_ICONS } from "@/components/dashboard/activity-icons";
 import { EmptyState } from "@/components/ui/page";
-import type { ActivitySelect } from "@/db/schema";
+import type { activity } from "@/db/schema";
 import type { ActivityType } from "@/lib/activity";
 import { activityValue } from "@/lib/activity";
 import { formatTime } from "@/lib/format";
@@ -19,7 +19,12 @@ const ACTIVITY_LINKS: Record<ActivityType, string> = {
   DOCUMENT_ADDED: "/documents",
 };
 
-export function NotificationPopover({ activities }: { activities: ActivitySelect[] }) {
+type ActivityItem = Pick<
+  typeof activity.$inferSelect,
+  "id" | "type" | "title" | "description" | "createdAt"
+>;
+
+export function NotificationPopover({ activities }: { activities: ActivityItem[] }) {
   const t = useTranslations("Dashboard");
   const locale = useLocale();
 

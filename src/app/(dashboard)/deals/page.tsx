@@ -8,8 +8,8 @@ import { contact, deal, teamMember, user } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
+import { pipelineStages } from "@/lib/json";
 import { pageMetadata } from "@/lib/metadata";
-import { pipelineStages } from "@/lib/pipeline";
 
 export const generateMetadata = () => pageMetadata("Deals");
 
@@ -51,7 +51,7 @@ export default async function DealsPage() {
           <div className="grid gap-px border-y border-border bg-border sm:grid-cols-3">
             <StatCard
               title={t("pipelineValue")}
-              value={formatCurrency(totalValue, false, locale)}
+              value={formatCurrency(totalValue, locale)}
               icon={DollarSign}
             />
             <StatCard title={t("totalDeals")} value={deals.length} icon={Handshake} />
@@ -96,7 +96,7 @@ export default async function DealsPage() {
                               </h3>
                               {d.price != null && (
                                 <span className="shrink-0 font-display text-sm tabular-nums text-accent">
-                                  {formatCurrency(d.price, false, locale)}
+                                  {formatCurrency(d.price, locale)}
                                 </span>
                               )}
                             </div>

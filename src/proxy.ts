@@ -1,13 +1,13 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { rootDomainWithoutPort } from "./lib/config";
-import { findTenantByCustomDomain } from "./lib/tenant-domain";
+import { findTenantByCustomDomain } from "./lib/getTenant";
 
 // Auth is enforced at the resource level, not by path matching, so protected
 // data stays unreachable even if routing diverges from the matcher.
 const NON_TENANT_SUBDOMAINS = new Set(["www", "app", "admin", "api", "staging"]);
 const PLATFORM_PATH =
-  /^\/(dashboard|settings|onboarding|sign-in|sign-up|invite|pricing|privacy|terms)(\/|$)/;
+  /^\/(dashboard|settings|onboarding|sign-in|sign-up|invite|privacy|terms)(\/|$)/;
 
 // Rewrites acme.<root-domain> into /acme/... while keeping custom domains and direct paths working.
 function rewriteTenantHost(req: Request, host: string): NextResponse | undefined {

@@ -3,10 +3,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedTenant } from "@/lib/action-wrapper";
 import { ALLOWED_IMAGE_TYPES, MAX_FILE_SIZE } from "@/lib/config";
 import { storageKey, uploadToR2 } from "@/lib/r2";
-import { UPLOAD_TYPES } from "@/lib/types";
 import { isOneOf } from "@/lib/utils";
-
-export const dynamic = "force-dynamic";
+import { UPLOAD_TYPES } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   const ctx = await getAuthenticatedTenant();

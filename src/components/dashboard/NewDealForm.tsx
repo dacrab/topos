@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { createDeal } from "@/app/(dashboard)/deals/actions";
 import { Dropdown } from "@/components/ui/dropdown";
-import { Label } from "@/components/ui/form";
+import { FormField } from "@/components/ui/form";
 import { InlineForm } from "@/components/ui/inline-form";
 import { Input } from "@/components/ui/input";
 
@@ -30,12 +30,10 @@ export function NewDealForm({ stages }: { stages: { name: string; order: number 
       onSubmit={handleSubmit}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="space-y-2">
-          <Label htmlFor="name">{t("dealName")}</Label>
+        <FormField id="name" label={t("dealName")}>
           <Input id="name" name="name" required placeholder={t("dealNamePlaceholder")} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="stage">{t("stage")}</Label>
+        </FormField>
+        <FormField id="stage" label={t("stage")}>
           <Dropdown
             name="stage"
             defaultValue={firstStage}
@@ -44,11 +42,10 @@ export function NewDealForm({ stages }: { stages: { name: string; order: number 
               label: s.name.replace(/_/g, " "),
             }))}
           />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="price">{t("price")}</Label>
+        </FormField>
+        <FormField id="price" label={t("price")}>
           <Input id="price" name="price" type="number" min="0" placeholder="0" />
-        </div>
+        </FormField>
       </div>
     </InlineForm>
   );

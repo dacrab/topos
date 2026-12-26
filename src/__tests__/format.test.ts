@@ -14,25 +14,9 @@ describe("formatCurrency", () => {
     expect(formatCurrency(1_000_000)).toBe("€1,000,000");
   });
 
-  it("abbreviates millions", () => {
-    expect(formatCurrency(2_500_000, true)).toBe("€2.5M");
-  });
-
-  it("abbreviates thousands", () => {
-    expect(formatCurrency(1400, true)).toBe("€1k");
-  });
-
-  it("does not abbreviate under 1000", () => {
-    expect(formatCurrency(500, true)).toBe("€500");
-  });
-
-  it("rounds million abbreviation to one decimal", () => {
-    expect(formatCurrency(3_450_000, true)).toBe("€3.5M");
-  });
-
   it("uses locale-aware grouping and currency placement", () => {
-    expect(formatCurrency(1234, false, "de-DE")).toBe("1.234\u00a0€");
-    expect(formatCurrency(1234, false, "en-US")).toBe("€1,234");
+    expect(formatCurrency(1234, "de-DE")).toBe("1.234\u00a0€");
+    expect(formatCurrency(1234, "en-US")).toBe("€1,234");
   });
 });
 

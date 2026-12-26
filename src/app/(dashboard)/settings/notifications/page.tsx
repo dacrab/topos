@@ -6,7 +6,7 @@ import { user } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
 import { parseNotificationSettings } from "@/lib/json";
-import type { NotificationSettings } from "@/lib/types";
+import type { NotificationSettings } from "@/lib/validation";
 
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   emailNewLead: true,

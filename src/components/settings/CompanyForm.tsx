@@ -5,12 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { updateCompany } from "@/app/(dashboard)/settings/actions";
 import { FormField, FormSubmitButton } from "@/components/ui/form";
 import { Input, Textarea } from "@/components/ui/input";
-import { FormSection, InfoBox } from "@/components/ui/page";
+import { InfoBox, Panel } from "@/components/ui/page";
 import { useFormAction } from "@/hooks/useFormAction";
 import { rootDomainWithoutPort } from "@/lib/config";
 import { formatDate } from "@/lib/format";
-import type { TenantBranding } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { TenantBranding } from "@/lib/validation";
 
 type CompanyFormProps = {
   tenant: {
@@ -31,7 +31,7 @@ export function CompanyForm({ tenant }: CompanyFormProps) {
 
   return (
     <form action={run(updateCompany)} className="max-w-2xl space-y-6">
-      <FormSection
+      <Panel
         title={t("basicInfo")}
         description={t("basicInfoDesc")}
         icon={<Building2 className="h-4 w-4" />}
@@ -78,9 +78,9 @@ export function CompanyForm({ tenant }: CompanyFormProps) {
             placeholder={t("descriptionPlaceholder")}
           />
         </FormField>
-      </FormSection>
+      </Panel>
 
-      <FormSection
+      <Panel
         title={t("contactInfo")}
         description={t("contactInfoDesc")}
         icon={<Contact className="h-4 w-4" />}
@@ -125,9 +125,9 @@ export function CompanyForm({ tenant }: CompanyFormProps) {
             placeholder={t("addressPlaceholder")}
           />
         </FormField>
-      </FormSection>
+      </Panel>
 
-      <FormSection
+      <Panel
         title={t("socialMedia")}
         description={t("socialMediaDesc")}
         icon={<Share2 className="h-4 w-4" />}
@@ -170,7 +170,7 @@ export function CompanyForm({ tenant }: CompanyFormProps) {
             />
           </FormField>
         </div>
-      </FormSection>
+      </Panel>
 
       <InfoBox title={t("tenantInfo")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">

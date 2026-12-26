@@ -2,41 +2,45 @@
 
 import { and, count, eq, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import type { z } from "zod";
 import { invitation, teamMember, tenant, user } from "@/db/schema";
 import { getMembership, withTenant, withUser } from "@/lib/action-wrapper";
 import { appUrl } from "@/lib/config";
 import { db } from "@/lib/db";
-import { isConstraintViolation } from "@/lib/db-errors";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { sendEmail } from "@/lib/email";
 import { inviteEmailHtml } from "@/lib/email-templates";
 import { parseFormData } from "@/lib/form-parser";
-import { checkPlanLimit, planLimitMessage } from "@/lib/plans";
-import type { ActionResult, TenantBranding } from "@/lib/types";
+import { planLimitError } from "@/lib/plans";
 import { definedFields } from "@/lib/utils";
 import {
+  type ActionResult,
+  fail,
   inviteTeamMemberSchema,
+  ok,
+  parseInput,
+  type TenantBranding,
   updateBrandingSchema,
   updateCompanySchema,
   updateMemberRoleSchema,
   updateProfileSchema,
-  validationError,
 } from "@/lib/validation";
 
 export async function updateProfile(formData: FormData): Promise<ActionResult> {
   return withUser(async (userId) => {
     const t = await getTranslations("Actions");
     const { get } = parseFormData(formData);
-    const parsed = updateProfileSchema.safeParse({
+    const parsed = parseInput(updateProfileSchema, {
       name: get("name"),
       image: get("image"),
     });
-    if (!parsed.success) return validationError(parsed.error);
+    if ("result" in parsed) return parsed.result;
 
     await db.update(user).set(parsed.data).where(eq(user.id, userId));
     revalidatePath("/settings");
-    return { success: true, message: t("profileUpdated") };
+    return ok(t("profileUpdated"));
   });
 }
 
@@ -58,7 +62,7 @@ export async function updateNotifications(formData: FormData): Promise<ActionRes
       })
       .where(eq(user.id, userId));
     revalidatePath("/settings/notifications");
-    return { success: true, message: t("notificationsSaved") };
+    return ok(t("notificationsSaved"));
   });
 }
 
@@ -69,7 +73,7 @@ async function insertPendingInvitation(
     const [created] = await db.insert(invitation).values(values).returning();
     return created ?? "conflict";
   } catch (error) {
-    if (isConstraintViolation(error, "invitation_email_tenantId_pending_unique")) return "conflict";
+    if (isUniqueViolation(error, "invitation_email_tenantId_pending_unique")) return "conflict";
     throw error;
   }
 }
@@ -82,8 +86,8 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
         email: formData.get("email")?.toString().trim().toLowerCase(),
         role: formData.get("role")?.toString() || "agent",
       };
-      const parsed = inviteTeamMemberSchema.safeParse(raw);
-      if (!parsed.success) return validationError(parsed.error);
+      const parsed = parseInput(inviteTeamMemberSchema, raw);
+      if ("result" in parsed) return parsed.result;
       const data = parsed.data;
 
       const [existingMember] = await db
@@ -92,7 +96,7 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
         .innerJoin(user, eq(teamMember.userId, user.id))
         .where(and(eq(user.email, data.email), eq(teamMember.tenantId, tenantId)))
         .limit(1);
-      if (existingMember) return { success: false, message: t("alreadyTeamMember") };
+      if (existingMember) return fail(t("alreadyTeamMember"));
 
       const now = new Date();
       const [existingInvite] = await db
@@ -108,7 +112,7 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
         .limit(1);
       if (existingInvite) {
         if (existingInvite.expiresAt > now) {
-          return { success: false, message: t("invitationPending") };
+          return fail(t("invitationPending"));
         }
         // Expired invitations must not permanently block re-inviting the same email.
         await db.delete(invitation).where(eq(invitation.id, existingInvite.id));
@@ -125,8 +129,8 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
             gt(invitation.expiresAt, now),
           ),
         );
-      const hit = await checkPlanLimit(tenantId, "teamMembers", pendingInvite?.count ?? 0);
-      if (hit) return { success: false, message: await planLimitMessage(hit) };
+      const limitError = await planLimitError(tenantId, "teamMembers", pendingInvite?.count ?? 0);
+      if (limitError) return fail(limitError);
 
       const expiresAt = new Date(now);
       expiresAt.setDate(expiresAt.getDate() + 7);
@@ -138,16 +142,18 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
         status: "pending",
         expiresAt,
       });
-      if (created === "conflict") return { success: false, message: t("invitationPending") };
+      if (created === "conflict") return fail(t("invitationPending"));
       const acceptUrl = `${appUrl()}/invite/${created.id}`;
-      await sendEmail({
-        to: created.email,
-        subject: `You've been invited to join ${tenant.name} on Topos`,
-        html: inviteEmailHtml(tenant.name, acceptUrl),
-      });
+      after(() =>
+        sendEmail({
+          to: created.email,
+          subject: `You've been invited to join ${tenant.name} on Topos`,
+          html: inviteEmailHtml(tenant.name, acceptUrl),
+        }),
+      );
 
       revalidatePath("/settings/team");
-      return { success: true, message: t("invitationSent", { email: data.email }) };
+      return ok(t("invitationSent", { email: data.email }));
     },
     { admin: true },
   );
@@ -158,11 +164,11 @@ export async function updateMemberRole(formData: FormData): Promise<ActionResult
     async ({ userId, tenantId }) => {
       const t = await getTranslations("Actions");
       const { get } = parseFormData(formData);
-      const parsed = updateMemberRoleSchema.safeParse({
+      const parsed = parseInput(updateMemberRoleSchema, {
         memberId: get("memberId"),
         role: get("role"),
       });
-      if (!parsed.success) return validationError(parsed.error);
+      if ("result" in parsed) return parsed.result;
 
       const [callerMember, [targetMember], [ownerCount]] = await Promise.all([
         getMembership(userId, tenantId),
@@ -177,24 +183,24 @@ export async function updateMemberRole(formData: FormData): Promise<ActionResult
           .where(and(eq(teamMember.tenantId, tenantId), eq(teamMember.role, "owner"))),
       ]);
 
-      if (!targetMember) return { success: false, message: t("teamMemberNotFound") };
+      if (!targetMember) return fail(t("teamMemberNotFound"));
       if (targetMember.role === "owner" && callerMember?.role !== "owner")
-        return { success: false, message: t("ownerRoleModifyForbidden") };
+        return fail(t("ownerRoleModifyForbidden"));
       if (parsed.data.role === "owner" && callerMember?.role !== "owner")
-        return { success: false, message: t("ownerRoleAssignForbidden") };
+        return fail(t("ownerRoleAssignForbidden"));
       if (
         targetMember.role === "owner" &&
         parsed.data.role !== "owner" &&
         (ownerCount?.count ?? 0) <= 1
       )
-        return { success: false, message: t("lastOwnerForbidden") };
+        return fail(t("lastOwnerForbidden"));
 
       await db
         .update(teamMember)
         .set({ role: parsed.data.role })
         .where(and(eq(teamMember.id, parsed.data.memberId), eq(teamMember.tenantId, tenantId)));
       revalidatePath("/settings/team");
-      return { success: true, message: t("roleUpdated") };
+      return ok(t("roleUpdated"));
     },
     { admin: true },
   );
@@ -205,15 +211,15 @@ export async function removeMember(formData: FormData): Promise<ActionResult> {
     async ({ tenantId }) => {
       const t = await getTranslations("Actions");
       const memberId = formData.get("memberId")?.toString();
-      if (!memberId) return { success: false, message: t("memberIdRequired") };
+      if (!memberId) return fail(t("memberIdRequired"));
 
       const [target] = await db
         .select()
         .from(teamMember)
         .where(and(eq(teamMember.id, memberId), eq(teamMember.tenantId, tenantId)))
         .limit(1);
-      if (!target) return { success: false, message: t("teamMemberNotFound") };
-      if (target.role === "owner") return { success: false, message: t("ownerRemoveForbidden") };
+      if (!target) return fail(t("teamMemberNotFound"));
+      if (target.role === "owner") return fail(t("ownerRemoveForbidden"));
 
       await db
         .delete(teamMember)
@@ -229,7 +235,7 @@ export async function removeMember(formData: FormData): Promise<ActionResult> {
         .set({ tenantId: nextMembership?.tenantId ?? null })
         .where(and(eq(user.id, target.userId), eq(user.tenantId, tenantId)));
       revalidatePath("/settings/team");
-      return { success: true, message: t("teamMemberRemoved") };
+      return ok(t("teamMemberRemoved"));
     },
     { admin: true },
   );
@@ -240,13 +246,13 @@ export async function cancelInvitation(formData: FormData): Promise<ActionResult
     async ({ tenantId }) => {
       const t = await getTranslations("Actions");
       const invitationId = formData.get("invitationId")?.toString();
-      if (!invitationId) return { success: false, message: t("invitationIdRequired") };
+      if (!invitationId) return fail(t("invitationIdRequired"));
 
       await db
         .delete(invitation)
         .where(and(eq(invitation.id, invitationId), eq(invitation.tenantId, tenantId)));
       revalidatePath("/settings/team");
-      return { success: true, message: t("invitationCancelled") };
+      return ok(t("invitationCancelled"));
     },
     { admin: true },
   );
@@ -273,8 +279,8 @@ function companyFormFields(formData: FormData): CompanyData {
 }
 
 function companyConflictMessageKey(error: unknown): "subdomainTaken" | "customDomainTaken" | null {
-  if (isConstraintViolation(error, "tenant_slug_unique")) return "subdomainTaken";
-  if (isConstraintViolation(error, "tenant_customDomain_unique")) return "customDomainTaken";
+  if (isUniqueViolation(error, "tenant_slug_unique")) return "subdomainTaken";
+  if (isUniqueViolation(error, "tenant_customDomain_unique")) return "customDomainTaken";
   return null;
 }
 
@@ -282,8 +288,8 @@ export async function updateCompany(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId, tenant: currentTenant }) => {
       const t = await getTranslations("Actions");
-      const parsed = updateCompanySchema.safeParse(companyFormFields(formData));
-      if (!parsed.success) return validationError(parsed.error);
+      const parsed = parseInput(updateCompanySchema, companyFormFields(formData));
+      if ("result" in parsed) return parsed.result;
       const data = parsed.data;
 
       const currentBranding: TenantBranding = currentTenant.branding ?? {};
@@ -315,12 +321,12 @@ export async function updateCompany(formData: FormData): Promise<ActionResult> {
           .returning();
       } catch (error) {
         const messageKey = companyConflictMessageKey(error);
-        if (messageKey) return { success: false, message: t(messageKey) };
+        if (messageKey) return fail(t(messageKey));
         throw error;
       }
-      if (!updated) return { success: false, message: t("tenantNotFound") };
+      if (!updated) return fail(t("tenantNotFound"));
       revalidatePath("/settings/company");
-      return { success: true, message: t("companySaved") };
+      return ok(t("companySaved"));
     },
     { admin: true },
   );
@@ -337,7 +343,7 @@ export async function updateBranding(formData: FormData): Promise<ActionResult> 
       const t = await getTranslations("Actions");
       const { get } = parseFormData(formData);
 
-      const parsed = updateBrandingSchema.safeParse({
+      const parsed = parseInput(updateBrandingSchema, {
         name: get("name"),
         logoUrl: get("logoUrl"),
         primary: get("primary"),
@@ -346,7 +352,7 @@ export async function updateBranding(formData: FormData): Promise<ActionResult> 
         darkAccent: get("darkAccent"),
         radius: get("radius"),
       });
-      if (!parsed.success) return validationError(parsed.error);
+      if ("result" in parsed) return parsed.result;
       const data = parsed.data;
 
       const currentBranding: TenantBranding = currentTenant.branding ?? {};
@@ -369,9 +375,9 @@ export async function updateBranding(formData: FormData): Promise<ActionResult> 
         })
         .where(eq(tenant.id, tenantId))
         .returning();
-      if (!updated) return { success: false, message: t("tenantNotFound") };
+      if (!updated) return fail(t("tenantNotFound"));
       revalidatePath("/settings/branding");
-      return { success: true, message: t("brandingUpdated") };
+      return ok(t("brandingUpdated"));
     },
     { admin: true },
   );

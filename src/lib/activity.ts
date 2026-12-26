@@ -63,19 +63,22 @@ export async function logAudit(input: {
 
 type RefTable = PgTable & { id: PgColumn; tenantId: PgColumn };
 
+type Ref = { table: RefTable; id: string | null | undefined; label: string };
+
 // Returns the label of the first reference that doesn't resolve in the tenant's workspace.
-export async function checkRefs(
-  tenantId: string,
-  refs: { table: RefTable; id: string | null | undefined; label: string }[],
-): Promise<string | null> {
-  for (const { table, id, label } of refs) {
-    if (!id) continue;
-    const [row] = await db
-      .select({ id: table.id })
-      .from(table)
-      .where(and(eq(table.id, id), eq(table.tenantId, tenantId)))
-      .limit(1);
-    if (!row) return label;
-  }
-  return null;
+// All lookups are independent, so they go out together rather than one round trip each.
+export async function checkRefs(tenantId: string, refs: Ref[]): Promise<string | null> {
+  const pending = refs.filter((ref): ref is Ref & { id: string } => Boolean(ref.id));
+  const found = await Promise.all(
+    pending.map(async ({ table, id }) => {
+      const [row] = await db
+        .select({ id: table.id })
+        .from(table)
+        .where(and(eq(table.id, id), eq(table.tenantId, tenantId)))
+        .limit(1);
+      return Boolean(row);
+    }),
+  );
+  const missing = pending.find((_, index) => !found[index]);
+  return missing?.label ?? null;
 }

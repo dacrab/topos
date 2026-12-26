@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { appUrl, rootDomainWithoutPort, supportEmail } from "@/lib/config";
+import { appUrl, rootDomainWithoutPort } from "@/lib/config";
 import {
   clerkWebhookEnv,
   databaseEnv,
@@ -26,7 +26,6 @@ const KEYS = [
   "CLERK_WEBHOOK_SECRET",
   "NEXT_PUBLIC_ROOT_DOMAIN",
   "NEXT_PUBLIC_APP_URL",
-  "NEXT_PUBLIC_SUPPORT_EMAIL",
 ] as const;
 
 let saved: Record<string, string | undefined>;
@@ -138,7 +137,6 @@ describe("public app config", () => {
   it("uses defaults when unset", () => {
     expect(rootDomainWithoutPort()).toBe("localhost");
     expect(appUrl()).toBe("https://localhost");
-    expect(supportEmail()).toBe("support@example.com");
   });
 
   it("normalizes and validates configured values", () => {
@@ -147,9 +145,6 @@ describe("public app config", () => {
 
     process.env["NEXT_PUBLIC_APP_URL"] = "https://app.example.com";
     expect(appUrl()).toBe("https://app.example.com");
-
-    process.env["NEXT_PUBLIC_SUPPORT_EMAIL"] = "help@example.com";
-    expect(supportEmail()).toBe("help@example.com");
   });
 
   it("rejects malformed public values", () => {
@@ -162,8 +157,5 @@ describe("public app config", () => {
 
     process.env["NEXT_PUBLIC_APP_URL"] = "ftp://example.com";
     expect(() => appUrl()).toThrow("NEXT_PUBLIC_APP_URL must be an http(s) URL");
-
-    process.env["NEXT_PUBLIC_SUPPORT_EMAIL"] = "not-an-email";
-    expect(() => supportEmail()).toThrow("NEXT_PUBLIC_SUPPORT_EMAIL must be a valid email");
   });
 });

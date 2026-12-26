@@ -7,8 +7,7 @@ import { z } from "zod";
 import { apiKey, webhook } from "@/db/schema";
 import { withTenant } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
-import type { ActionResult } from "@/lib/types";
-import { validationError } from "@/lib/validation";
+import { type ActionResult, fail, ok, parseInput } from "@/lib/validation";
 import { WEBHOOK_EVENTS } from "@/lib/webhook";
 
 function isPublicHttpsUrl(value: string): boolean {
@@ -44,7 +43,7 @@ export async function generateApiKey(formData: FormData) {
     async ({ tenantId }) => {
       const t = await getTranslations("Actions");
       const name = formData.get("name")?.toString().trim();
-      if (!name) return { success: false, message: t("nameRequired") };
+      if (!name) return fail(t("nameRequired"));
 
       const key = `tok_${crypto.randomUUID().replace(/-/g, "")}`;
       await db.insert(apiKey).values({ key, name, tenantId });
@@ -64,10 +63,10 @@ export async function deleteApiKey(formData: FormData): Promise<ActionResult> {
     async ({ tenantId }) => {
       const t = await getTranslations("Actions");
       const id = formData.get("id")?.toString();
-      if (!id) return { success: false, message: t("idRequired") };
+      if (!id) return fail(t("idRequired"));
       await db.delete(apiKey).where(and(eq(apiKey.id, id), eq(apiKey.tenantId, tenantId)));
       revalidatePath("/settings/api");
-      return { success: true, message: t("apiKeyDeleted") };
+      return ok(t("apiKeyDeleted"));
     },
     { admin: true },
   );
@@ -77,18 +76,18 @@ export async function createWebhook(formData: FormData): Promise<ActionResult> {
   return withTenant(
     async ({ tenantId }) => {
       const t = await getTranslations("Actions");
-      const parsed = webhookInputSchema.safeParse({
+      const parsed = parseInput(webhookInputSchema, {
         url: formData.get("url")?.toString().trim() ?? "",
         events: formData.getAll("events").map(String),
       });
-      if (!parsed.success) return validationError(parsed.error);
+      if ("result" in parsed) return parsed.result;
 
       const secret = `whsec_${crypto.randomUUID().replace(/-/g, "")}`;
       await db
         .insert(webhook)
         .values({ url: parsed.data.url, events: parsed.data.events, secret, tenantId });
       revalidatePath("/settings/api");
-      return { success: true, message: t("webhookCreated") };
+      return ok(t("webhookCreated"));
     },
     { admin: true },
   );
@@ -99,10 +98,10 @@ export async function deleteWebhook(formData: FormData): Promise<ActionResult> {
     async ({ tenantId }) => {
       const t = await getTranslations("Actions");
       const id = formData.get("id")?.toString();
-      if (!id) return { success: false, message: t("idRequired") };
+      if (!id) return fail(t("idRequired"));
       await db.delete(webhook).where(and(eq(webhook.id, id), eq(webhook.tenantId, tenantId)));
       revalidatePath("/settings/api");
-      return { success: true, message: t("webhookDeleted") };
+      return ok(t("webhookDeleted"));
     },
     { admin: true },
   );
@@ -113,19 +112,19 @@ export async function toggleWebhook(formData: FormData): Promise<ActionResult> {
     async ({ tenantId }) => {
       const t = await getTranslations("Actions");
       const id = formData.get("id")?.toString();
-      if (!id) return { success: false, message: t("idRequired") };
+      if (!id) return fail(t("idRequired"));
       const [existing] = await db
         .select()
         .from(webhook)
         .where(and(eq(webhook.id, id), eq(webhook.tenantId, tenantId)))
         .limit(1);
-      if (!existing) return { success: false, message: t("webhookNotFound") };
+      if (!existing) return fail(t("webhookNotFound"));
       await db
         .update(webhook)
         .set({ active: !existing.active })
         .where(and(eq(webhook.id, id), eq(webhook.tenantId, tenantId)));
       revalidatePath("/settings/api");
-      return { success: true, message: t(existing.active ? "webhookDisabled" : "webhookEnabled") };
+      return ok(t(existing.active ? "webhookDisabled" : "webhookEnabled"));
     },
     { admin: true },
   );

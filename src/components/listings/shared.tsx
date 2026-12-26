@@ -5,22 +5,12 @@ import type { ListingSelect } from "@/db/schema";
 import type { ListingStatus } from "@/lib/config";
 import { parseListingAddress, parseListingFeatures } from "@/lib/json";
 import { LISTING_STATUS_LABELS, labelKey } from "@/lib/labels";
-import type { ListingAddress, ListingFeatures } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { ListingAddress } from "@/lib/validation";
 
-// The json columns are unconstrained at the DB level, so rows written before a
-// field existed (or by an older client) can be partial or malformed.
-export function getFeatures(listing: ListingSelect): Partial<ListingFeatures> {
-  return parseListingFeatures(listing.features);
-}
-
-export function getAddress(listing: ListingSelect): Partial<ListingAddress> {
-  return parseListingAddress(listing.address);
-}
-
-export function getAmenities(listing: ListingSelect): string[] {
-  return getFeatures(listing).amenities ?? [];
-}
+export const getFeatures = (listing: ListingSelect) => parseListingFeatures(listing.features);
+export const getAddress = (listing: ListingSelect) => parseListingAddress(listing.address);
+export const getAmenities = (listing: ListingSelect) => getFeatures(listing).amenities ?? [];
 
 export function ImageGallery({
   images,

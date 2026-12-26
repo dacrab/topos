@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { listing } from "@/db/schema";
@@ -8,14 +9,13 @@ import { withTenant } from "@/lib/action-wrapper";
 import { logActivity, logAudit } from "@/lib/activity";
 import { db } from "@/lib/db";
 import { parseFormData } from "@/lib/form-parser";
-import { checkPlanLimit, planLimitMessage } from "@/lib/plans";
-import type { ActionResult } from "@/lib/types";
-import { createListingSchema, validationError } from "@/lib/validation";
+import { planLimitError } from "@/lib/plans";
+import { type ActionResult, createListingSchema, fail, ok, parseInput } from "@/lib/validation";
 import { dispatchWebhook } from "@/lib/webhook";
 
 function parseListingForm(formData: FormData) {
   const { get, getNum, getJson } = parseFormData(formData);
-  return createListingSchema.safeParse({
+  return parseInput(createListingSchema, {
     title: get("title"),
     description: get("description"),
     price: getNum("price") ?? 0,
@@ -42,11 +42,11 @@ function parseListingForm(formData: FormData) {
 export async function createListing(formData: FormData): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
     const t = await getTranslations("Actions");
-    const hit = await checkPlanLimit(tenantId, "listings");
-    if (hit) return { success: false, message: await planLimitMessage(hit) };
+    const limitError = await planLimitError(tenantId, "listings");
+    if (limitError) return fail(limitError);
 
     const parsed = parseListingForm(formData);
-    if (!parsed.success) return validationError(parsed.error);
+    if ("result" in parsed) return parsed.result;
     const data = parsed.data;
 
     const [newListing] = await db
@@ -54,7 +54,7 @@ export async function createListing(formData: FormData): Promise<ActionResult> {
       .values({ ...data, tenantId })
       .returning();
 
-    if (!newListing) return { success: false, message: t("listingCreateFailed") };
+    if (!newListing) return fail(t("listingCreateFailed"));
 
     await logActivity({
       tenantId,
@@ -69,15 +69,17 @@ export async function createListing(formData: FormData): Promise<ActionResult> {
       entity: "listing",
       entityId: newListing.id,
     });
-    await dispatchWebhook(tenantId, "listing.created", {
-      id: newListing.id,
-      title: newListing.title,
-      price: newListing.price,
-    });
+    after(() =>
+      dispatchWebhook(tenantId, "listing.created", {
+        id: newListing.id,
+        title: newListing.title,
+        price: newListing.price,
+      }),
+    );
 
     revalidatePath("/listings");
     revalidatePath("/dashboard");
 
-    return { success: true, message: t("listingCreated") };
+    return ok(t("listingCreated"));
   });
 }

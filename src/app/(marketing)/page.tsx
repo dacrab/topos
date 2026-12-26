@@ -145,7 +145,7 @@ export default async function HomePage() {
 
                 <div className="flex items-baseline gap-1.5 md:col-span-2">
                   <span className="font-display text-3xl leading-none tracking-[-0.03em] tabular-nums">
-                    {formatCurrency(plan.price, false, locale)}
+                    {formatCurrency(plan.price, locale)}
                   </span>
                   <span className="meta-caps text-muted-foreground">
                     /{plan.price === 0 ? t("forever") : tb("month")}

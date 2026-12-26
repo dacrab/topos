@@ -29,7 +29,7 @@ import type {
   ListingFeatures,
   NotificationSettings,
   TenantBranding,
-} from "@/lib/types";
+} from "@/lib/validation";
 
 export const user = pgTable(
   "user",

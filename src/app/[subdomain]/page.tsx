@@ -105,7 +105,7 @@ export default async function SiteHomePage({ params }: { params: Promise<{ subdo
                       </div>
                     )}
                     <div className="absolute bottom-2.5 left-2.5 bg-foreground/90 px-2 py-1 font-mono text-xs tabular-nums text-background backdrop-blur-sm">
-                      {formatCurrency(item.price, false, locale)}
+                      {formatCurrency(item.price, locale)}
                     </div>
                   </div>
 

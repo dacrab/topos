@@ -1,9 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-
-export const dynamic = "force-dynamic";
-
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { activity } from "@/db/schema";
 import { requireTenant } from "@/lib/action-wrapper";
@@ -15,7 +12,13 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   if (!tenant.onboardingCompleted) redirect("/onboarding");
 
   const activities = await db
-    .select()
+    .select({
+      id: activity.id,
+      type: activity.type,
+      title: activity.title,
+      description: activity.description,
+      createdAt: activity.createdAt,
+    })
     .from(activity)
     .where(eq(activity.tenantId, tenant.id))
     .orderBy(desc(activity.createdAt))

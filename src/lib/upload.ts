@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ALLOWED_IMAGE_TYPES, MAX_FILE_SIZE } from "./config";
-import type { UploadType } from "./types";
+import type { UploadType } from "./validation";
 
 type ImageValidationError = "imageTypeError" | "imageSizeError";
 

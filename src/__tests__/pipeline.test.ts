@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEAL_STAGES } from "@/lib/config";
-import { pipelineStages } from "@/lib/pipeline";
+import { pipelineStages } from "@/lib/json";
 
 describe("pipelineStages", () => {
   it("falls back to the default stages ordered by index", () => {

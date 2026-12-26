@@ -84,8 +84,9 @@ describe("checkRefs", () => {
     ]);
 
     expect(missing).toBe("Contact");
-    expect(state.conditions).toHaveLength(1);
-    expect(state.conditions[0]?.table).toBe(contact);
+    // Both resolvable ids are looked up in one parallel round trip.
+    expect(state.conditions).toHaveLength(2);
+    expect(state.conditions.map((query) => query.table)).toEqual([contact, listing]);
   });
 });
 

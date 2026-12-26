@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { createAppointment } from "@/app/(dashboard)/appointments/actions";
 import { Dropdown } from "@/components/ui/dropdown";
-import { Label } from "@/components/ui/form";
+import { FormField } from "@/components/ui/form";
 import { InlineForm } from "@/components/ui/inline-form";
 import { Input } from "@/components/ui/input";
 import { APPOINTMENT_TYPES, RECURRENCE_OPTIONS } from "@/lib/config";
@@ -35,32 +35,27 @@ export function NewAppointmentForm() {
       onSubmit={handleSubmit}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="title">{t("titleCol")}</Label>
+        <FormField id="title" label={t("titleCol")}>
           <Input id="title" name="title" required placeholder={t("titlePlaceholder")} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="type">{t("type")}</Label>
+        </FormField>
+        <FormField id="type" label={t("type")}>
           <Dropdown
             name="type"
             defaultValue="viewing"
             options={labelOptions(APPOINTMENT_TYPES, APPOINTMENT_TYPE_LABELS, t)}
           />
-        </div>
+        </FormField>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="startAt">{t("start")}</Label>
+        <FormField id="startAt" label={t("start")}>
           <Input id="startAt" name="startAt" type="datetime-local" required />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="endAt">{t("end")}</Label>
+        </FormField>
+        <FormField id="endAt" label={t("end")}>
           <Input id="endAt" name="endAt" type="datetime-local" required />
-        </div>
+        </FormField>
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="recurrence">{t("recurrence")}</Label>
+        <FormField id="recurrence" label={t("recurrence")}>
           <Dropdown
             name="recurrence"
             placeholder={t("oneTime")}
@@ -69,11 +64,10 @@ export function NewAppointmentForm() {
               ...labelOptions(RECURRENCE_OPTIONS, RECURRENCE_LABELS, t),
             ]}
           />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="notes">{t("notes")}</Label>
+        </FormField>
+        <FormField id="notes" label={t("notes")}>
           <Input id="notes" name="notes" placeholder={t("notesPlaceholder")} />
-        </div>
+        </FormField>
       </div>
     </InlineForm>
   );

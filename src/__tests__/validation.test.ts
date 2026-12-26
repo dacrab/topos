@@ -243,7 +243,7 @@ describe("onboardingSchema", () => {
   });
 
   it("rejects reserved and malformed slugs", () => {
-    expect(() => onboardingSchema.parse({ agencyName: "A", slug: "pricing" })).toThrow(
+    expect(() => onboardingSchema.parse({ agencyName: "A", slug: "settings" })).toThrow(
       "This subdomain is reserved",
     );
     expect(() => onboardingSchema.parse({ agencyName: "A", slug: "-bad-" })).toThrow();

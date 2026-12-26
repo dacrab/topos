@@ -75,7 +75,7 @@ export default async function BillingSettingsPage() {
             <p className="label-caps mb-2">{tb("currentPlan")}</p>
             <div className="flex items-baseline gap-2">
               <span className="font-display text-4xl leading-none tracking-[-0.03em] tabular-nums">
-                {plan.price > 0 ? formatCurrency(plan.price, false, locale) : tb("freeName")}
+                {plan.price > 0 ? formatCurrency(plan.price, locale) : tb("freeName")}
               </span>
               {plan.price > 0 && (
                 <span className="meta-caps text-muted-foreground">/{tb("month")}</span>

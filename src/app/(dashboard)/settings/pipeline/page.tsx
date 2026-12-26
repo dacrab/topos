@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { SectionHeader } from "@/components/ui/page";
 import { requireTenant } from "@/lib/action-wrapper";
-import { pipelineStages } from "@/lib/pipeline";
+import { pipelineStages } from "@/lib/json";
 import { PipelineEditor } from "./editor";
 
 export default async function PipelineSettingsPage() {

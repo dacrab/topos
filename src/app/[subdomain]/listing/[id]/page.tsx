@@ -81,7 +81,7 @@ export default async function ListingDetailPage({
           </div>
           <div className="flex items-end justify-between gap-4 border-t border-border pt-4 lg:col-span-3 lg:justify-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
             <span className="font-display text-3xl tracking-[-0.03em] tabular-nums text-foreground md:text-4xl">
-              {formatCurrency(listingData.price, false, locale)}
+              {formatCurrency(listingData.price, locale)}
             </span>
           </div>
         </header>

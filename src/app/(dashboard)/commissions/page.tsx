@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { COMMISSION_STATUS_LABELS, COMMISSION_TYPE_LABELS, labelKey } from "@/lib/labels";
 import { pageMetadata } from "@/lib/metadata";
-import { PAGE_SIZE, pageParams } from "@/lib/pagination";
+import { paginate } from "@/lib/pagination";
 import { getInitials } from "@/lib/utils";
 
 export const generateMetadata = () => pageMetadata("Commissions");
@@ -26,29 +26,31 @@ export default async function CommissionsPage({
   const locale = await getLocale();
   const { tenantId } = await requireTenant();
   const { page } = await searchParams;
-  const { currentPage, offset } = pageParams(page);
-
-  const [commissions, [totalRow], dealRows, agentRows] = await Promise.all([
-    db
-      .select({
-        id: commission.id,
-        amount: commission.amount,
-        type: commission.type,
-        status: commission.status,
-        paidAt: commission.paidAt,
-        agentName: user.name,
-        agentEmail: user.email,
-        dealName: deal.name,
-      })
-      .from(commission)
-      .innerJoin(teamMember, eq(commission.agentId, teamMember.id))
-      .innerJoin(user, eq(teamMember.userId, user.id))
-      .innerJoin(deal, eq(commission.dealId, deal.id))
-      .where(eq(commission.tenantId, tenantId))
-      .orderBy(desc(commission.createdAt))
-      .limit(PAGE_SIZE)
-      .offset(offset),
-    db.select({ count: count() }).from(commission).where(eq(commission.tenantId, tenantId)),
+  const [pageData, dealRows, agentRows] = await Promise.all([
+    paginate(
+      page,
+      (limit, offset) =>
+        db
+          .select({
+            id: commission.id,
+            amount: commission.amount,
+            type: commission.type,
+            status: commission.status,
+            paidAt: commission.paidAt,
+            agentName: user.name,
+            agentEmail: user.email,
+            dealName: deal.name,
+          })
+          .from(commission)
+          .innerJoin(teamMember, eq(commission.agentId, teamMember.id))
+          .innerJoin(user, eq(teamMember.userId, user.id))
+          .innerJoin(deal, eq(commission.dealId, deal.id))
+          .where(eq(commission.tenantId, tenantId))
+          .orderBy(desc(commission.createdAt))
+          .limit(limit)
+          .offset(offset),
+      () => db.select({ count: count() }).from(commission).where(eq(commission.tenantId, tenantId)),
+    ),
     db
       .select({ id: deal.id, name: deal.name })
       .from(deal)
@@ -61,10 +63,9 @@ export default async function CommissionsPage({
       .where(eq(teamMember.tenantId, tenantId)),
   ]);
 
+  const { items: commissions, currentPage, totalPages } = pageData;
   const dealOptions = dealRows.map((d) => ({ value: d.id, label: d.name }));
   const agentOptions = agentRows.map((a) => ({ value: a.id, label: a.name ?? a.email }));
-
-  const totalPages = Math.ceil((totalRow?.count ?? 0) / PAGE_SIZE);
 
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -99,12 +100,12 @@ export default async function CommissionsPage({
       <div className="grid gap-px border-y border-border bg-border sm:grid-cols-2">
         <StatCard
           title={t("totalPending")}
-          value={formatCurrency(totalPending, false, locale)}
+          value={formatCurrency(totalPending, locale)}
           icon={Wallet}
         />
         <StatCard
           title={t("paidThisMonth")}
-          value={formatCurrency(paidThisMonth, false, locale)}
+          value={formatCurrency(paidThisMonth, locale)}
           icon={CheckCircle2}
         />
       </div>
@@ -131,7 +132,7 @@ export default async function CommissionsPage({
                 </td>
                 <td className="cell-pad text-muted-foreground">{c.dealName ?? "—"}</td>
                 <td className="cell-pad font-mono text-xs font-medium tabular-nums text-foreground">
-                  {c.amount ? formatCurrency(c.amount, false, locale) : "—"}
+                  {c.amount ? formatCurrency(c.amount, locale) : "—"}
                 </td>
                 <td className="cell-pad text-muted-foreground">
                   {t(labelKey(COMMISSION_TYPE_LABELS, c.type))}

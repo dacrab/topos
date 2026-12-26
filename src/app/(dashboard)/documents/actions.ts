@@ -9,8 +9,7 @@ import { checkRefs, logActivity, logAudit } from "@/lib/activity";
 import { ALLOWED_DOCUMENT_TYPES, DOCUMENT_TYPES, MAX_FILE_SIZE } from "@/lib/config";
 import { db } from "@/lib/db";
 import { storageKey, uploadToR2 } from "@/lib/r2";
-import type { ActionResult } from "@/lib/types";
-import { validationError } from "@/lib/validation";
+import { type ActionResult, fail, ok, parseInput } from "@/lib/validation";
 
 const uploadDocumentSchema = z.object({
   type: z.enum(DOCUMENT_TYPES),
@@ -18,9 +17,6 @@ const uploadDocumentSchema = z.object({
   listingId: z.string().optional(),
   contactId: z.string().optional(),
 });
-
-type DocumentRow = typeof document.$inferSelect;
-type UploadedResult = ActionResult & { document?: DocumentRow | undefined };
 
 function validateUploadFile(
   formData: FormData,
@@ -33,26 +29,26 @@ function validateUploadFile(
   return file;
 }
 
-export async function uploadDocument(formData: FormData): Promise<UploadedResult> {
+export async function uploadDocument(formData: FormData): Promise<ActionResult> {
   return withTenant(async ({ userId, tenantId }) => {
     const t = await getTranslations("Actions");
     const file = validateUploadFile(formData);
-    if (typeof file === "string") return { success: false, message: t(file) };
+    if (typeof file === "string") return fail(t(file));
 
-    const parsed = uploadDocumentSchema.safeParse({
+    const parsed = parseInput(uploadDocumentSchema, {
       type: formData.get("type")?.toString() ?? "",
       dealId: formData.get("dealId")?.toString() || undefined,
       listingId: formData.get("listingId")?.toString() || undefined,
       contactId: formData.get("contactId")?.toString() || undefined,
     });
-    if (!parsed.success) return validationError(parsed.error);
+    if ("result" in parsed) return parsed.result;
 
     const missing = await checkRefs(tenantId, [
       { table: deal, id: parsed.data.dealId, label: t("entityDeal") },
       { table: listing, id: parsed.data.listingId, label: t("entityListing") },
       { table: contact, id: parsed.data.contactId, label: t("entityContact") },
     ]);
-    if (missing) return { success: false, message: t("notFoundInWorkspace", { entity: missing }) };
+    if (missing) return fail(t("notFoundInWorkspace", { entity: missing }));
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const key = storageKey(tenantId, "documents", file.name);
@@ -81,6 +77,6 @@ export async function uploadDocument(formData: FormData): Promise<UploadedResult
     await logAudit({ tenantId, action: "CREATE", entity: "document", entityId: created?.id });
 
     revalidatePath("/documents");
-    return { success: true, message: t("documentUploaded"), document: created };
+    return ok(t("documentUploaded"));
   });
 }

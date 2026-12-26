@@ -6,9 +6,15 @@ import { getTranslations } from "next-intl/server";
 import { teamMember, tenant, user } from "@/db/schema";
 import { withUser } from "@/lib/action-wrapper";
 import { db } from "@/lib/db";
-import { isConstraintViolation } from "@/lib/db-errors";
-import type { ActionResult, TenantBranding } from "@/lib/types";
-import { onboardingSchema, validationError } from "@/lib/validation";
+import { isUniqueViolation } from "@/lib/db-errors";
+import {
+  type ActionResult,
+  fail,
+  ok,
+  onboardingSchema,
+  parseInput,
+  type TenantBranding,
+} from "@/lib/validation";
 
 async function createOrUpdateTenant(
   userId: string,
@@ -44,7 +50,7 @@ async function createOrUpdateTenant(
       })
       .where(eq(tenant.id, tenantId));
   } catch (error) {
-    if (isConstraintViolation(error, "tenant_slug_unique")) throw new Error(conflictMessage);
+    if (isUniqueViolation(error, "tenant_slug_unique")) throw new Error(conflictMessage);
     throw error;
   }
   return tenantId;
@@ -64,8 +70,8 @@ async function ensureTeamMember(userId: string, tenantId: string): Promise<void>
 export async function completeOnboarding(data: unknown): Promise<ActionResult> {
   return withUser(async (userId) => {
     const t = await getTranslations("Actions");
-    const parsed = onboardingSchema.safeParse(data);
-    if (!parsed.success) return validationError(parsed.error);
+    const parsed = parseInput(onboardingSchema, data);
+    if ("result" in parsed) return parsed.result;
     const validatedData = parsed.data;
 
     const [[existingSlug], [dbUser]] = await Promise.all([
@@ -74,7 +80,7 @@ export async function completeOnboarding(data: unknown): Promise<ActionResult> {
     ]);
 
     if (existingSlug && existingSlug.id !== dbUser?.tenantId) {
-      return { success: false, message: t("subdomainTaken") };
+      return fail(t("subdomainTaken"));
     }
 
     const [currentTenant] = dbUser?.tenantId
@@ -97,6 +103,6 @@ export async function completeOnboarding(data: unknown): Promise<ActionResult> {
     );
     await ensureTeamMember(userId, tenantId);
     revalidatePath("/dashboard");
-    return { success: true, message: t("onboardingCompleted") };
+    return ok(t("onboardingCompleted"));
   });
 }

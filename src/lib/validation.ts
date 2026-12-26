@@ -1,14 +1,26 @@
 import { z } from "zod";
 import { isReservedSlug, LISTING_STATUSES, TEAM_ROLES } from "./config";
 import { CSS_LENGTH, HEX_COLOR } from "./css-validation";
-import type { ActionResult } from "./types";
 
-export function validationError(error: z.ZodError): ActionResult {
-  return {
-    success: false,
-    message: error.issues[0]?.message ?? "Invalid input",
-  };
+export type ActionResult<T = unknown> = { success: boolean; message: string; data?: T };
+
+export const ok = (message: string): ActionResult => ({ success: true, message });
+export const fail = (message: string): ActionResult => ({ success: false, message });
+
+/** Parses untrusted input, collapsing the first issue into the failure message. */
+export function parseInput<T>(
+  schema: { safeParse: (input: unknown) => z.ZodSafeParseResult<T> },
+  input: unknown,
+): { data: T } | { result: ActionResult } {
+  const parsed = schema.safeParse(input);
+  if (parsed.success) return { data: parsed.data };
+  return { result: fail(parsed.error.issues[0]?.message ?? "Invalid input") };
 }
+
+export const NON_OWNER_ROLES = TEAM_ROLES.filter((role) => role !== "owner");
+
+export const UPLOAD_TYPES = ["listing", "logo", "user"] as const;
+export type UploadType = (typeof UPLOAD_TYPES)[number];
 
 /** Only browser-navigable URLs: blocks `javascript:` and other schemes. */
 const httpUrl = z

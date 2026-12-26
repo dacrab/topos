@@ -6,7 +6,7 @@ import type { FormEvent, ReactNode } from "react";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import type { ActionResult } from "@/lib/types";
+import type { ActionResult } from "@/lib/validation";
 
 type InlineFormProps = {
   trigger: ReactNode;

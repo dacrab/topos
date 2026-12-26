@@ -109,34 +109,6 @@ export function TableShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function FormSection({
-  title,
-  description,
-  icon,
-  children,
-  className,
-  bodyClassName,
-}: {
-  title: string;
-  description?: string | undefined;
-  icon?: ReactNode | undefined;
-  children: ReactNode;
-  className?: string | undefined;
-  bodyClassName?: string | undefined;
-}) {
-  return (
-    <Panel
-      title={title}
-      description={description}
-      icon={icon}
-      className={className}
-      bodyClassName={cn("space-y-5", bodyClassName)}
-    >
-      {children}
-    </Panel>
-  );
-}
-
 export function InfoBox({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="border-l-2 border-accent bg-muted/40 p-4">

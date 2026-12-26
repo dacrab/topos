@@ -125,7 +125,7 @@ export default async function DashboardPage() {
         <StatCard title={t("contacts")} value={stats.totalContacts} icon={UserPlus} />
         <StatCard
           title={t("portfolioValue")}
-          value={formatCurrency(stats.portfolioValue, false, locale)}
+          value={formatCurrency(stats.portfolioValue, locale)}
           subtitle={t("portfolioValueHint")}
           icon={DollarSign}
         />

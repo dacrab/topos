@@ -62,7 +62,7 @@ export function ListingDetailDialog({
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
             <span className="font-display text-2xl leading-none tracking-[-0.02em] tabular-nums">
-              {formatCurrency(listing.price, false, locale)}
+              {formatCurrency(listing.price, locale)}
             </span>
             <StatusBadges status={listing.status} listingType={features.listingType} t={t} />
           </div>

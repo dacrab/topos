@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { contact, deal, listing, teamMember } from "@/db/schema";
@@ -8,9 +9,8 @@ import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logActivity, logAudit } from "@/lib/activity";
 import { DEAL_STATUSES } from "@/lib/config";
 import { db } from "@/lib/db";
-import { pipelineStages } from "@/lib/pipeline";
-import type { ActionResult } from "@/lib/types";
-import { validationError } from "@/lib/validation";
+import { pipelineStages } from "@/lib/json";
+import { type ActionResult, fail, ok, parseInput } from "@/lib/validation";
 import { dispatchWebhook } from "@/lib/webhook";
 
 const dealSchema = z.object({
@@ -27,12 +27,12 @@ const dealSchema = z.object({
 export async function createDeal(data: unknown): Promise<ActionResult> {
   return withTenant(async ({ tenantId, tenant }) => {
     const t = await getTranslations("Actions");
-    const parsed = dealSchema.safeParse(data);
-    if (!parsed.success) return validationError(parsed.error);
+    const parsed = parseInput(dealSchema, data);
+    if ("result" in parsed) return parsed.result;
     const v = parsed.data;
 
     if (!pipelineStages(tenant.pipelineStages).some((stage) => stage.name === v.stage)) {
-      return { success: false, message: t("invalidStage") };
+      return fail(t("invalidStage"));
     }
 
     const missing = await checkRefs(tenantId, [
@@ -40,7 +40,7 @@ export async function createDeal(data: unknown): Promise<ActionResult> {
       { table: contact, id: v.contactId, label: t("entityContact") },
       { table: teamMember, id: v.agentId, label: t("entityAgent") },
     ]);
-    if (missing) return { success: false, message: t("notFoundInWorkspace", { entity: missing }) };
+    if (missing) return fail(t("notFoundInWorkspace", { entity: missing }));
 
     const [created] = await db
       .insert(deal)
@@ -53,13 +53,15 @@ export async function createDeal(data: unknown): Promise<ActionResult> {
       title: `Deal created: ${v.name}`,
     });
     await logAudit({ tenantId, action: "CREATE", entity: "deal", entityId: created?.id });
-    await dispatchWebhook(tenantId, "deal.created", {
-      id: created?.id,
-      name: created?.name,
-      stage: created?.stage,
-    });
+    after(() =>
+      dispatchWebhook(tenantId, "deal.created", {
+        id: created?.id,
+        name: created?.name,
+        stage: created?.stage,
+      }),
+    );
 
     revalidatePath("/deals");
-    return { success: true, message: t("dealCreated"), deal: created };
+    return ok(t("dealCreated"));
   });
 }

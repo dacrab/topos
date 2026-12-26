@@ -8,8 +8,7 @@ import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logAudit } from "@/lib/activity";
 import { COMMISSION_TYPES } from "@/lib/config";
 import { db } from "@/lib/db";
-import type { ActionResult } from "@/lib/types";
-import { validationError } from "@/lib/validation";
+import { type ActionResult, fail, ok, parseInput } from "@/lib/validation";
 
 const commissionSchema = z.object({
   dealId: z.string().min(1),
@@ -21,15 +20,15 @@ const commissionSchema = z.object({
 export async function createCommission(data: unknown): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
     const t = await getTranslations("Actions");
-    const parsed = commissionSchema.safeParse(data);
-    if (!parsed.success) return validationError(parsed.error);
+    const parsed = parseInput(commissionSchema, data);
+    if ("result" in parsed) return parsed.result;
     const v = parsed.data;
 
     const missing = await checkRefs(tenantId, [
       { table: deal, id: v.dealId, label: t("entityDeal") },
       { table: teamMember, id: v.agentId, label: t("entityAgent") },
     ]);
-    if (missing) return { success: false, message: t("notFoundInWorkspace", { entity: missing }) };
+    if (missing) return fail(t("notFoundInWorkspace", { entity: missing }));
 
     const [created] = await db
       .insert(commission)
@@ -38,6 +37,6 @@ export async function createCommission(data: unknown): Promise<ActionResult> {
 
     await logAudit({ tenantId, action: "CREATE", entity: "commission", entityId: created?.id });
     revalidatePath("/commissions");
-    return { success: true, message: t("commissionRecorded"), commission: created };
+    return ok(t("commissionRecorded"));
   });
 }

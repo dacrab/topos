@@ -7,8 +7,8 @@ import { teamMember, tenant, user } from "@/db/schema";
 import { isAdminRole, isTeamRole } from "./config";
 import { db } from "./db";
 import { parseTenantRow } from "./json";
-import type { ActionResult } from "./types";
 import { deriveDisplayName } from "./utils";
+import type { ActionResult } from "./validation";
 
 type TenantRow = typeof tenant.$inferSelect;
 

@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { AUDIT_ACTION_LABELS, labelKey } from "@/lib/labels";
 import { pageMetadata } from "@/lib/metadata";
-import { PAGE_SIZE, pageParams } from "@/lib/pagination";
+import { paginate } from "@/lib/pagination";
 
 export const generateMetadata = () => pageMetadata("Audit");
 
@@ -29,25 +29,28 @@ export default async function AuditLogPage({
   const locale = await getLocale();
   const { tenantId } = await requireTenant();
   const { page } = await searchParams;
-  const { currentPage, offset } = pageParams(page);
-
-  const [entries, [totalRow]] = await Promise.all([
-    db
-      .select()
-      .from(auditLog)
-      .where(eq(auditLog.tenantId, tenantId))
-      .orderBy(desc(auditLog.createdAt))
-      .limit(PAGE_SIZE)
-      .offset(offset),
-    db.select({ count: count() }).from(auditLog).where(eq(auditLog.tenantId, tenantId)),
-  ]);
-
-  const totalPages = Math.ceil((totalRow?.count ?? 0) / PAGE_SIZE);
+  const {
+    items: entries,
+    currentPage,
+    totalPages,
+    total,
+  } = await paginate(
+    page,
+    (limit, offset) =>
+      db
+        .select()
+        .from(auditLog)
+        .where(eq(auditLog.tenantId, tenantId))
+        .orderBy(desc(auditLog.createdAt))
+        .limit(limit)
+        .offset(offset),
+    () => db.select({ count: count() }).from(auditLog).where(eq(auditLog.tenantId, tenantId)),
+  );
 
   return (
     <div className="space-y-6">
       <SectionHeader title={t("title")} description={t("subtitle")}>
-        <Badge variant="outline">{totalRow?.count ?? 0}</Badge>
+        <Badge variant="outline">{total}</Badge>
       </SectionHeader>
 
       {entries.length === 0 && currentPage === 1 ? (

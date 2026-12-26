@@ -6,7 +6,7 @@ import { updateProfile } from "@/app/(dashboard)/settings/actions";
 import { FormField, FormSubmitButton } from "@/components/ui/form";
 import { ImageUploadField } from "@/components/ui/image-upload";
 import { Input } from "@/components/ui/input";
-import { FormSection } from "@/components/ui/page";
+import { Panel } from "@/components/ui/page";
 import { useFormAction } from "@/hooks/useFormAction";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import { isTeamRole } from "@/lib/config";
@@ -39,7 +39,7 @@ export function ProfileForm({ currentUser }: ProfileFormProps) {
 
   return (
     <form action={handleSubmit} className="max-w-2xl space-y-6">
-      <FormSection
+      <Panel
         title={t("personalDetails")}
         description={t("personalDetailsDesc")}
         icon={<UserRound className="h-4 w-4" />}
@@ -81,9 +81,9 @@ export function ProfileForm({ currentUser }: ProfileFormProps) {
             />
           </FormField>
         )}
-      </FormSection>
+      </Panel>
 
-      <FormSection
+      <Panel
         title={t("accountInfo")}
         description={t("accountInfoDesc")}
         icon={<ShieldCheck className="h-4 w-4" />}
@@ -98,7 +98,7 @@ export function ProfileForm({ currentUser }: ProfileFormProps) {
             <p className="mt-1 text-sm tabular-nums">{formatDate(currentUser.updatedAt, locale)}</p>
           </div>
         </div>
-      </FormSection>
+      </Panel>
 
       <FormSubmitButton
         isPending={isPending}

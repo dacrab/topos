@@ -1,28 +1,21 @@
-import type {
-  ListingAddress,
-  ListingFeatures,
-  NotificationSettings,
-  TenantBranding,
-} from "./types";
+import { DEAL_STAGES } from "./config";
 import {
+  type ListingAddress,
+  type ListingFeatures,
   listingAddressSchema,
   listingFeaturesSchema,
+  type NotificationSettings,
   notificationSettingsSchema,
   pipelineStagesSchema,
+  type TenantBranding,
   tenantBrandingSchema,
 } from "./validation";
 
-function parseTenantBranding(value: unknown): TenantBranding {
-  const parsed = tenantBrandingSchema.safeParse(value);
-  return parsed.success ? parsed.data : {};
-}
+export type PipelineStage = { name: string; order: number };
 
-function parsePipelineStages(value: unknown): { name: string; order: number }[] | null {
-  if (value == null) return null;
-  const parsed = pipelineStagesSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
-}
-
+// The json columns are unconstrained in Postgres, so a stored value may predate a
+// field or have been written by an older client. Unparsable values degrade to the
+// empty/default shape rather than throwing.
 export function parseListingFeatures(value: unknown): Partial<ListingFeatures> {
   const parsed = listingFeaturesSchema.safeParse(value);
   return parsed.success ? parsed.data : {};
@@ -42,11 +35,18 @@ export function parseTenantRow<T extends { branding: unknown; pipelineStages: un
   row: T,
 ): Omit<T, "branding" | "pipelineStages"> & {
   branding: TenantBranding;
-  pipelineStages: { name: string; order: number }[] | null;
+  pipelineStages: PipelineStage[] | null;
 } {
+  const stages = pipelineStagesSchema.safeParse(row.pipelineStages);
   return {
     ...row,
-    branding: parseTenantBranding(row.branding),
-    pipelineStages: parsePipelineStages(row.pipelineStages),
+    branding: tenantBrandingSchema.safeParse(row.branding).data ?? {},
+    pipelineStages: stages.success ? stages.data : null,
   };
+}
+
+/** Returns the tenant's ordered pipeline, falling back to the default deal stages. */
+export function pipelineStages(custom: PipelineStage[] | null | undefined): PipelineStage[] {
+  if (!custom?.length) return DEAL_STAGES.map((name, order) => ({ name, order }));
+  return [...custom].sort((a, b) => a.order - b.order).map((stage, order) => ({ ...stage, order }));
 }

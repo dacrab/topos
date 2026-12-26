@@ -17,7 +17,7 @@ import { db } from "@/lib/db";
 import { formatCurrency } from "@/lib/format";
 import { LISTING_STATUS_LABELS, labelKey } from "@/lib/labels";
 import { pageMetadata } from "@/lib/metadata";
-import { PAGE_SIZE, pageParams } from "@/lib/pagination";
+import { paginate } from "@/lib/pagination";
 import { isOneOf } from "@/lib/utils";
 
 export const generateMetadata = () => pageMetadata("Listings", "pageTitle");
@@ -82,7 +82,7 @@ function ListingCard({
             {item.title}
           </h2>
           <span className="shrink-0 font-display text-lg leading-none text-foreground tabular-nums">
-            {formatCurrency(item.price, false, locale)}
+            {formatCurrency(item.price, locale)}
           </span>
         </div>
 
@@ -123,8 +123,6 @@ export default async function ListingsPage({
   const { tenantId, tenant } = await requireTenant();
   const { q, status, type, minPrice, maxPrice, page } = await searchParams;
 
-  const { currentPage, offset } = pageParams(page);
-
   const conditions = [eq(listing.tenantId, tenantId)];
   if (q) conditions.push(ilike(listing.title, `%${q}%`));
   if (isOneOf(LISTING_STATUSES, status)) conditions.push(eq(listing.status, status));
@@ -136,21 +134,26 @@ export default async function ListingsPage({
   if (maxPrice && Number.isFinite(maxPriceValue))
     conditions.push(lte(listing.price, maxPriceValue));
 
-  const [listings, [totalRow]] = await Promise.all([
-    db
-      .select()
-      .from(listing)
-      .where(and(...conditions))
-      .orderBy(desc(listing.createdAt))
-      .limit(PAGE_SIZE)
-      .offset(offset),
-    db
-      .select({ count: count() })
-      .from(listing)
-      .where(and(...conditions)),
-  ]);
-
-  const totalPages = Math.ceil((totalRow?.count ?? 0) / PAGE_SIZE);
+  const {
+    items: listings,
+    currentPage,
+    totalPages,
+  } = await paginate(
+    page,
+    (limit, offset) =>
+      db
+        .select()
+        .from(listing)
+        .where(and(...conditions))
+        .orderBy(desc(listing.createdAt))
+        .limit(limit)
+        .offset(offset),
+    () =>
+      db
+        .select({ count: count() })
+        .from(listing)
+        .where(and(...conditions)),
+  );
 
   return (
     <div className="space-y-6">

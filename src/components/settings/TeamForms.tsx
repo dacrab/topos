@@ -13,11 +13,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Panel } from "@/components/ui/page";
+import type { invitation, teamMember, user } from "@/db/schema";
 import { useFormAction } from "@/hooks/useFormAction";
 import { formatDate } from "@/lib/format";
-import type { InvitationData, TeamMemberData } from "@/lib/types";
-import { NON_OWNER_ROLES } from "@/lib/types";
 import { getInitials } from "@/lib/utils";
+import { NON_OWNER_ROLES } from "@/lib/validation";
 
 export function InviteForm() {
   const t = useTranslations("Team");
@@ -65,8 +65,8 @@ export function MemberRow({
   isAdmin,
   currentUserId,
 }: {
-  member: TeamMemberData["member"];
-  memberUser: TeamMemberData["user"];
+  member: typeof teamMember.$inferSelect;
+  memberUser: Pick<typeof user.$inferSelect, "id" | "name" | "email" | "image">;
   isAdmin: boolean;
   currentUserId: string;
 }) {
@@ -130,7 +130,13 @@ export function MemberRow({
   );
 }
 
-export function InvitationRow({ inv, isAdmin }: { inv: InvitationData; isAdmin: boolean }) {
+export function InvitationRow({
+  inv,
+  isAdmin,
+}: {
+  inv: typeof invitation.$inferSelect;
+  isAdmin: boolean;
+}) {
   const t = useTranslations("Team");
   const locale = useLocale();
   const { isPending, run } = useFormAction();

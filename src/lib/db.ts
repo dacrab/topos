@@ -3,22 +3,17 @@ import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "@/db/schema";
 import { databaseEnv } from "./env";
 
-let _db: ReturnType<typeof drizzle<typeof schema>> | null = null;
+type Database = ReturnType<typeof drizzle<typeof schema>>;
 
-function getDb() {
-  if (!_db) {
-    const { DATABASE_URL: url } = databaseEnv();
-    const sql = neon(url, {
-      fetchOptions: { cache: "no-store" },
-    });
-    _db = drizzle(sql, { schema });
-  }
-  return _db;
-}
+let instance: Database | null = null;
 
-// Proxy target assertion is needed because the lazy db is constructed on first access.
-export const db = new Proxy<ReturnType<typeof getDb>>({} as ReturnType<typeof getDb>, {
+// Constructed on first access so importing this module never requires DATABASE_URL.
+export const db: Database = new Proxy({} as Database, {
   get(_, prop) {
-    return getDb()[prop as keyof ReturnType<typeof getDb>];
+    if (!instance) {
+      const sql = neon(databaseEnv().DATABASE_URL, { fetchOptions: { cache: "no-store" } });
+      instance = drizzle(sql, { schema });
+    }
+    return instance[prop as keyof Database];
   },
 });

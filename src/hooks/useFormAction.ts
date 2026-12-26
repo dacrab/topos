@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
-import type { ActionResult } from "@/lib/types";
+import type { ActionResult } from "@/lib/validation";
 
 export function useFormAction(onResult?: (result: ActionResult) => void) {
   const t = useTranslations("Common");

@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import { appUrlSchema, rootDomainSchema, supportEmailSchema } from "./env";
+import { appUrlSchema, rootDomainSchema } from "./env";
 import { isOneOf } from "./utils";
 
 export const APP_CONFIG = {
@@ -12,21 +12,13 @@ function parsePublic<T>(schema: ZodType<T>, value: unknown): T {
   return result.data;
 }
 
-function rootDomain(): string {
-  return parsePublic(rootDomainSchema, process.env.NEXT_PUBLIC_ROOT_DOMAIN);
-}
-
 export function rootDomainWithoutPort(): string {
-  return rootDomain().replace(/:\d+$/, "");
+  return parsePublic(rootDomainSchema, process.env.NEXT_PUBLIC_ROOT_DOMAIN).replace(/:\d+$/, "");
 }
 
 export function appUrl(): string {
   const configured = parsePublic(appUrlSchema, process.env.NEXT_PUBLIC_APP_URL);
   return configured ?? `https://${rootDomainWithoutPort()}`;
-}
-
-export function supportEmail(): string {
-  return parsePublic(supportEmailSchema, process.env.NEXT_PUBLIC_SUPPORT_EMAIL);
 }
 
 // Public bucket URL: exclude types browsers render as markup or execute.
@@ -76,7 +68,6 @@ const RESERVED_SLUGS = new Set([
   "sign-in",
   "sign-up",
   "invite",
-  "pricing",
   "privacy",
   "terms",
 ]);

@@ -9,7 +9,7 @@ import { Sidebar } from "@/components/dashboard/Sidebar";
 import { Button } from "@/components/ui/button";
 import { LocaleSwitcher } from "@/components/ui/locale-switcher";
 import { ThemeControls } from "@/components/ui/mode-toggle";
-import type { ActivitySelect } from "@/db/schema";
+import type { activity } from "@/db/schema";
 
 export function DashboardShell({
   tenantName,
@@ -17,7 +17,10 @@ export function DashboardShell({
   children,
 }: {
   tenantName: string;
-  activities: ActivitySelect[];
+  activities: Pick<
+    typeof activity.$inferSelect,
+    "id" | "type" | "title" | "description" | "createdAt"
+  >[];
   children: ReactNode;
 }) {
   const t = useTranslations("Common");

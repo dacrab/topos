@@ -12,7 +12,7 @@ import { CONTACT_TYPES, type ContactType } from "@/lib/config";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
-import { PAGE_SIZE, pageParams } from "@/lib/pagination";
+import { paginate } from "@/lib/pagination";
 import { getInitials, isOneOf } from "@/lib/utils";
 
 export const generateMetadata = () => pageMetadata("Contacts");
@@ -33,8 +33,6 @@ export default async function ContactsPage({
   const locale = await getLocale();
   const { tenantId } = await requireTenant();
   const { page, q, type } = await searchParams;
-  const { currentPage, offset } = pageParams(page);
-
   const conditions = [eq(contact.tenantId, tenantId)];
   if (q) {
     const search = or(
@@ -48,23 +46,28 @@ export default async function ContactsPage({
 
   const where = and(...conditions);
 
-  const [contacts, [totalRow]] = await Promise.all([
-    db
-      .select()
-      .from(contact)
-      .where(where)
-      .orderBy(desc(contact.createdAt))
-      .limit(PAGE_SIZE)
-      .offset(offset),
-    db.select({ count: count() }).from(contact).where(where),
-  ]);
-
-  const totalPages = Math.ceil((totalRow?.count ?? 0) / PAGE_SIZE);
+  const {
+    items: contacts,
+    currentPage,
+    totalPages,
+    total,
+  } = await paginate(
+    page,
+    (limit, offset) =>
+      db
+        .select()
+        .from(contact)
+        .where(where)
+        .orderBy(desc(contact.createdAt))
+        .limit(limit)
+        .offset(offset),
+    () => db.select({ count: count() }).from(contact).where(where),
+  );
 
   return (
     <div className="space-y-6">
       <SectionHeader title={t("title")} description={t("subtitle")}>
-        <Badge variant="outline">{totalRow?.count ?? 0}</Badge>
+        <Badge variant="outline">{total}</Badge>
       </SectionHeader>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

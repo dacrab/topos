@@ -49,14 +49,27 @@ function createMockDb() {
 
 let dbMocks: ReturnType<typeof createMockDb>;
 
+type PlanHit = { planNameKey: string; limit: number; resource: string };
+
+// Mirrors the real helper: the hit is turned into a user-facing message.
 const plans = vi.hoisted(() => ({
-  checkPlanLimit: vi.fn(),
-  planLimitMessage: vi.fn(async (hit: { resource: string; planNameKey: string; limit: number }) => {
+  limit: null as PlanHit | null,
+  planLimitError: vi.fn(async () => {
+    const hit = plans.limit;
+    if (!hit) return null;
     const plan = hit.planNameKey === "freeName" ? "Free" : hit.planNameKey;
     return hit.resource === "listings"
       ? `Your ${plan} plan allows a maximum of ${hit.limit} listings. Upgrade to add more.`
       : `Your ${plan} plan allows a maximum of ${hit.limit} team members. Upgrade to add more.`;
   }),
+}));
+
+// Server actions schedule side effects with next/server's after(); outside a
+// request there is nothing to schedule after, so run them inline.
+vi.mock("next/server", () => ({
+  after: (fn: () => unknown) => {
+    void fn();
+  },
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -69,7 +82,8 @@ vi.mock("@/lib/plans", () => plans);
 
 beforeEach(() => {
   dbMocks = createMockDb();
-  plans.checkPlanLimit.mockResolvedValue(null);
+  plans.limit = null;
+  plans.planLimitError.mockClear();
 });
 
 describe("listing actions", () => {
@@ -99,12 +113,7 @@ describe("listing actions", () => {
   });
 
   it("createListing returns plan limit message without inserting", async () => {
-    plans.checkPlanLimit.mockResolvedValueOnce({
-      planId: "free",
-      planNameKey: "freeName",
-      limit: 5,
-      resource: "listings",
-    });
+    plans.limit = { planNameKey: "freeName", limit: 5, resource: "listings" };
 
     const { createListing } = await import("@/app/(dashboard)/actions");
     const fd = new FormData();

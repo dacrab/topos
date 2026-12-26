@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { createCommission } from "@/app/(dashboard)/commissions/actions";
 import { Dropdown } from "@/components/ui/dropdown";
-import { Label } from "@/components/ui/form";
+import { FormField } from "@/components/ui/form";
 import { InlineForm } from "@/components/ui/inline-form";
 import { Input } from "@/components/ui/input";
 import { COMMISSION_TYPES } from "@/lib/config";
@@ -34,28 +34,24 @@ export function NewCommissionForm({ deals, agents }: { deals: Option[]; agents: 
       onSubmit={handleSubmit}
     >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="dealId">{t("deal")}</Label>
+        <FormField id="dealId" label={t("deal")}>
           <Dropdown name="dealId" placeholder={t("selectDeal")} options={deals} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="agentId">{t("agent")}</Label>
+        </FormField>
+        <FormField id="agentId" label={t("agent")}>
           <Dropdown name="agentId" placeholder={t("selectAgent")} options={agents} />
-        </div>
+        </FormField>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="amount">{t("amount")}</Label>
+        <FormField id="amount" label={t("amount")}>
           <Input id="amount" name="amount" type="number" min="0" required placeholder="0" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="type">{t("type")}</Label>
+        </FormField>
+        <FormField id="type" label={t("type")}>
           <Dropdown
             name="type"
             defaultValue="listing_side"
             options={labelOptions(COMMISSION_TYPES, COMMISSION_TYPE_LABELS, t)}
           />
-        </div>
+        </FormField>
       </div>
     </InlineForm>
   );

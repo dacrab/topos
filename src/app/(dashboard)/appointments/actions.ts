@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { appointment, contact, listing, teamMember } from "@/db/schema";
@@ -9,9 +10,8 @@ import { withTenant } from "@/lib/action-wrapper";
 import { checkRefs, logAudit } from "@/lib/activity";
 import { APPOINTMENT_TYPES, RECURRENCE_OPTIONS, type Recurrence } from "@/lib/config";
 import { db } from "@/lib/db";
-import type { ActionResult } from "@/lib/types";
 import { isOneOf } from "@/lib/utils";
-import { validationError } from "@/lib/validation";
+import { type ActionResult, fail, ok, parseInput } from "@/lib/validation";
 import { dispatchWebhook } from "@/lib/webhook";
 
 const appointmentSchema = z
@@ -103,8 +103,8 @@ async function expandRecurringAppointments(tenantId: string, parentId: string) {
 export async function createAppointment(data: unknown): Promise<ActionResult> {
   return withTenant(async ({ tenantId }) => {
     const t = await getTranslations("Actions");
-    const parsed = appointmentSchema.safeParse(data);
-    if (!parsed.success) return validationError(parsed.error);
+    const parsed = parseInput(appointmentSchema, data);
+    if ("result" in parsed) return parsed.result;
     const v = parsed.data;
 
     const missing = await checkRefs(tenantId, [
@@ -112,7 +112,7 @@ export async function createAppointment(data: unknown): Promise<ActionResult> {
       { table: contact, id: v.contactId, label: t("entityContact") },
       { table: teamMember, id: v.agentId, label: t("entityAgent") },
     ]);
-    if (missing) return { success: false, message: t("notFoundInWorkspace", { entity: missing }) };
+    if (missing) return fail(t("notFoundInWorkspace", { entity: missing }));
 
     const [created] = await db
       .insert(appointment)
@@ -120,17 +120,19 @@ export async function createAppointment(data: unknown): Promise<ActionResult> {
       .returning();
 
     await logAudit({ tenantId, action: "CREATE", entity: "appointment", entityId: created?.id });
-    await dispatchWebhook(tenantId, "appointment.created", {
-      id: created?.id,
-      title: created?.title,
-      startAt: created?.startAt,
-    });
+    after(() =>
+      dispatchWebhook(tenantId, "appointment.created", {
+        id: created?.id,
+        title: created?.title,
+        startAt: created?.startAt,
+      }),
+    );
 
     if (v.recurrence && created) {
       await expandRecurringAppointments(tenantId, created.id);
     }
 
     revalidatePath("/appointments");
-    return { success: true, message: t("appointmentCreated"), appointment: created };
+    return ok(t("appointmentCreated"));
   });
 }

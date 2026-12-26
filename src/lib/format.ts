@@ -2,27 +2,13 @@ import { CURRENCY } from "./config";
 
 const DEFAULT_LOCALE = "en-US";
 
-export function formatCurrency(
-  value: number,
-  abbreviated = false,
-  locale: string = DEFAULT_LOCALE,
-): string {
-  const number = (v: number, options: Intl.NumberFormatOptions) =>
-    new Intl.NumberFormat(locale, options).format(v);
-
-  if (abbreviated && value >= 1_000_000) {
-    return `${CURRENCY.symbol}${number(value / 1_000_000, { maximumFractionDigits: 1 })}M`;
-  }
-  if (abbreviated && value >= 1_000) {
-    return `${CURRENCY.symbol}${number(value / 1_000, { maximumFractionDigits: 0 })}k`;
-  }
-
-  return number(value, {
+export function formatCurrency(value: number, locale: string = DEFAULT_LOCALE): string {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: CURRENCY.code,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  });
+  }).format(value);
 }
 
 function toDate(date: Date | string): Date | null {

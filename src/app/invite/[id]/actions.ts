@@ -6,8 +6,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { invitation, teamMember, user } from "@/db/schema";
 import { db } from "@/lib/db";
-import { checkPlanLimit, planLimitMessage } from "@/lib/plans";
-import type { ActionResult } from "@/lib/types";
+import { planLimitError } from "@/lib/plans";
+import { type ActionResult, fail } from "@/lib/validation";
 
 // Success paths redirect; only recoverable failures (e.g. plan limit) return.
 export async function acceptInvitation(invitationId: string): Promise<ActionResult | undefined> {
@@ -36,8 +36,8 @@ export async function acceptInvitation(invitationId: string): Promise<ActionResu
     .limit(1);
 
   if (!existingMember) {
-    const hit = await checkPlanLimit(inv.tenantId, "teamMembers");
-    if (hit) return { success: false, message: await planLimitMessage(hit) };
+    const limitError = await planLimitError(inv.tenantId, "teamMembers");
+    if (limitError) return fail(limitError);
 
     await db
       .insert(teamMember)

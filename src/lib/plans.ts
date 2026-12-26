@@ -103,7 +103,15 @@ export async function checkPlanLimit(
   return { planId: plan.id, planNameKey: plan.nameKey, limit, resource };
 }
 
-export async function planLimitMessage(hit: PlanLimitHit): Promise<string> {
+/** Returns the user-facing message when the plan limit is reached, otherwise null. */
+export async function planLimitError(
+  tenantId: string,
+  resource: PlanResource,
+  extraCount = 0,
+): Promise<string | null> {
+  const hit = await checkPlanLimit(tenantId, resource, extraCount);
+  if (!hit) return null;
+
   const t = await getTranslations("Billing");
   return t(hit.resource === "listings" ? "listingLimit" : "memberLimit", {
     plan: t(hit.planNameKey),

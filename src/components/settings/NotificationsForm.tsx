@@ -5,9 +5,9 @@ import { Mail, Megaphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { updateNotifications } from "@/app/(dashboard)/settings/actions";
 import { FormSubmitButton } from "@/components/ui/form";
-import { FormSection, InfoBox } from "@/components/ui/page";
+import { InfoBox, Panel } from "@/components/ui/page";
 import { useFormAction } from "@/hooks/useFormAction";
-import type { NotificationSettings } from "@/lib/types";
+import type { NotificationSettings } from "@/lib/validation";
 
 function ToggleItem({
   name,
@@ -51,7 +51,7 @@ export function NotificationsForm({ settings, userEmail, tenantName }: Notificat
 
   return (
     <form action={run(updateNotifications)} className="max-w-2xl space-y-6">
-      <FormSection
+      <Panel
         title={t("emailNotifications")}
         description={t("emailNotificationsDesc")}
         icon={<Mail className="h-4 w-4" />}
@@ -85,9 +85,9 @@ export function NotificationsForm({ settings, userEmail, tenantName }: Notificat
             defaultChecked={settings.emailWeeklyDigest}
           />
         </div>
-      </FormSection>
+      </Panel>
 
-      <FormSection
+      <Panel
         title={t("marketingUpdates")}
         description={t("marketingUpdatesDesc")}
         icon={<Megaphone className="h-4 w-4" />}
@@ -98,7 +98,7 @@ export function NotificationsForm({ settings, userEmail, tenantName }: Notificat
           description={t("marketingEmailsDesc")}
           defaultChecked={settings.marketingEmails}
         />
-      </FormSection>
+      </Panel>
 
       <InfoBox title={t("notificationScope")}>
         <p className="text-sm text-muted-foreground">
