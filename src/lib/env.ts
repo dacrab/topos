@@ -58,6 +58,10 @@ export const rootDomainSchema = z
   .regex(/^[a-z0-9.-]+(?::\d+)?$/i, "NEXT_PUBLIC_ROOT_DOMAIN must be a hostname")
   .default("localhost:3000");
 
+export const supportEmailSchema = z
+  .email("NEXT_PUBLIC_SUPPORT_EMAIL must be a valid email")
+  .default("support@example.com");
+
 export const appUrlSchema = z
   .url("NEXT_PUBLIC_APP_URL must be a valid URL")
   .refine((value) => HTTP_URL.test(value), "NEXT_PUBLIC_APP_URL must be an http(s) URL")

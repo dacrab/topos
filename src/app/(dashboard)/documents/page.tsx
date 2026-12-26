@@ -23,6 +23,10 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("Documents");
 
+// The table is a recent-files view, not a full archive; cap it so the page
+// payload stays bounded as a tenant's document count grows.
+const RECENT_DOCUMENTS = 100;
+
 const FILE_ICONS = {
   image: ImageIcon,
   pdf: FileText,
@@ -49,7 +53,8 @@ export default async function DocumentsPage() {
     .select()
     .from(document)
     .where(eq(document.tenantId, tenantId))
-    .orderBy(desc(document.createdAt));
+    .orderBy(desc(document.createdAt))
+    .limit(RECENT_DOCUMENTS);
 
   const columns = [t("name"), t("type"), t("linkedTo"), t("date"), t("size")] as const;
 

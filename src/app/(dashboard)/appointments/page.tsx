@@ -13,6 +13,8 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = () => pageMetadata("Appointments");
 
+const UPCOMING_APPOINTMENTS = 200;
+
 export default async function AppointmentsPage() {
   const t = await getTranslations("Appointments");
   const locale = await getLocale();
@@ -34,7 +36,8 @@ export default async function AppointmentsPage() {
     .leftJoin(listing, eq(appointment.listingId, listing.id))
     .leftJoin(contact, eq(appointment.contactId, contact.id))
     .where(and(eq(appointment.tenantId, tenantId), gte(appointment.startAt, new Date())))
-    .orderBy(asc(appointment.startAt));
+    .orderBy(asc(appointment.startAt))
+    .limit(UPCOMING_APPOINTMENTS);
 
   const groups = new Map<string, typeof appointments>();
   for (const item of appointments) {

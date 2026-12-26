@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import { appUrlSchema, rootDomainSchema } from "./env";
+import { appUrlSchema, rootDomainSchema, supportEmailSchema } from "./env";
 import { isOneOf } from "./utils";
 
 export const APP_CONFIG = {
@@ -19,6 +19,10 @@ export function rootDomainWithoutPort(): string {
 export function appUrl(): string {
   const configured = parsePublic(appUrlSchema, process.env.NEXT_PUBLIC_APP_URL);
   return configured ?? `https://${rootDomainWithoutPort()}`;
+}
+
+export function supportEmail(): string {
+  return parsePublic(supportEmailSchema, process.env.NEXT_PUBLIC_SUPPORT_EMAIL);
 }
 
 // Public bucket URL: exclude types browsers render as markup or execute.

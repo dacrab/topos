@@ -42,4 +42,26 @@ describe("initSentry", () => {
     initSentry("not-a-url");
     expect(sentry.init).not.toHaveBeenCalled();
   });
+
+  it("warns in production when no DSN is configured", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.stubEnv("NODE_ENV", "production");
+
+    initSentry(undefined);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("No valid DSN"));
+
+    vi.unstubAllEnvs();
+    warn.mockRestore();
+  });
+
+  it("stays quiet outside production", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.stubEnv("NODE_ENV", "development");
+
+    initSentry(undefined);
+    expect(warn).not.toHaveBeenCalled();
+
+    vi.unstubAllEnvs();
+    warn.mockRestore();
+  });
 });
