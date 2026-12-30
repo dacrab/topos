@@ -1,12 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export type BadgeVariant =
-  | "default"
-  | "primary"
-  | "success"
-  | "warning"
-  | "destructive"
-  | "outline";
+  "default" | "primary" | "success" | "warning" | "destructive" | "outline";
 
 type BadgeProps = {
   children: React.ReactNode;
